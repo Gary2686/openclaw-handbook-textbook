@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appendix B · 常用 Slash 指令對照表 · OpenClaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">APPENDIX B</span>
+    <h1><span class="lang-zh-only">常用 Slash 指令對照表</span><span class="lang-en-only">Slash Command Cheat Sheet</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">課堂常用、線上速查。所有指令需於聊天視窗以 <code>/</code> 開頭輸入。</span>
+      <span class="lang-en-only">Classroom quick reference. All commands start with <code>/</code> in the chat window.</span>
+    </p>
+  </div>
+</section>
+
+<main class="container" style="padding-top:2rem;padding-bottom:3rem">
+  <section class="section-card">
+    <h2><span class="lang-zh-only">日常使用</span><span class="lang-en-only">Daily use</span></h2>
+    <table class="compare-table">
+      <thead><tr><th><span class="lang-zh-only">指令</span><span class="lang-en-only">Command</span></th><th><span class="lang-zh-only">用途</span><span class="lang-en-only">Purpose</span></th><th><span class="lang-zh-only">範例</span><span class="lang-en-only">Example</span></th></tr></thead>
+      <tbody>
+        <tr><td><code>/help</code></td><td><span class="lang-zh-only">列出可用指令與已安裝 skill</span><span class="lang-en-only">List available commands and installed skills</span></td><td><code>/help</code></td></tr>
+        <tr><td><code>/brief</code></td><td><span class="lang-zh-only">立即生成早報 (跳過排程)</span><span class="lang-en-only">Generate the briefing now (skip schedule)</span></td><td><code>/brief</code></td></tr>
+        <tr><td><code>/ask</code></td><td><span class="lang-zh-only">明確標示為「問問題」,跳過 router 直接走推理</span><span class="lang-en-only">Force a reasoning call, skipping the router</span></td><td><code>/ask Explain RAG in 50 words</code></td></tr>
+        <tr><td><code>/recall</code></td><td><span class="lang-zh-only">RAG 查歷史對話</span><span class="lang-en-only">RAG into past conversations</span></td><td><code>/recall last week's notes on Docker</code></td></tr>
+        <tr><td><code>/persona</code></td><td><span class="lang-zh-only">切換 persona (Ch.14)</span><span class="lang-en-only">Switch persona (Ch.14)</span></td><td><code>/persona coder</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">記憶管理</span><span class="lang-en-only">Memory management</span></h2>
+    <table class="compare-table">
+      <thead><tr><th><span class="lang-zh-only">指令</span><span class="lang-en-only">Command</span></th><th><span class="lang-zh-only">用途</span><span class="lang-en-only">Purpose</span></th></tr></thead>
+      <tbody>
+        <tr><td><code>/wipe</code></td><td><span class="lang-zh-only">清空當前 session 記憶 (留下歷史 Markdown)</span><span class="lang-en-only">Clear current session memory (Markdown history preserved)</span></td></tr>
+        <tr><td><code>/forget &lt;topic&gt;</code></td><td><span class="lang-zh-only">把指定主題從 RAG 索引剃除</span><span class="lang-en-only">Strip a topic from the RAG index</span></td></tr>
+        <tr><td><code>/summarize</code></td><td><span class="lang-zh-only">立即壓縮舊歷史為摘要</span><span class="lang-en-only">Compress old history into a summary now</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">Admin 限定</span><span class="lang-en-only">Admin only</span></h2>
+    <table class="compare-table">
+      <thead><tr><th><span class="lang-zh-only">指令</span><span class="lang-en-only">Command</span></th><th><span class="lang-zh-only">用途</span><span class="lang-en-only">Purpose</span></th></tr></thead>
+      <tbody>
+        <tr><td><code>/invite</code></td><td><span class="lang-zh-only">生成新邀請碼 (10 分鐘有效)</span><span class="lang-en-only">Mint a new invite code (10-min TTL)</span></td></tr>
+        <tr><td><code>/role &lt;user&gt; &lt;admin|guest&gt;</code></td><td><span class="lang-zh-only">變更使用者角色</span><span class="lang-en-only">Change a user's role</span></td></tr>
+        <tr><td><code>/audit &lt;today|7d|30d&gt;</code></td><td><span class="lang-zh-only">查稽核日誌摘要</span><span class="lang-en-only">Summarize audit logs</span></td></tr>
+        <tr><td><code>/skills install &lt;name&gt;</code></td><td><span class="lang-zh-only">安裝新 skill (沙盒)</span><span class="lang-en-only">Install a new skill (sandboxed)</span></td></tr>
+        <tr><td><code>/skills disable &lt;name&gt;</code></td><td><span class="lang-zh-only">暫停某 skill</span><span class="lang-en-only">Pause a skill</span></td></tr>
+        <tr><td><code>/backup now</code></td><td><span class="lang-zh-only">手動觸發備份</span><span class="lang-en-only">Trigger backup now</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">除錯</span><span class="lang-en-only">Debugging</span></h2>
+    <table class="compare-table">
+      <thead><tr><th><span class="lang-zh-only">指令</span><span class="lang-en-only">Command</span></th><th><span class="lang-zh-only">用途</span><span class="lang-en-only">Purpose</span></th></tr></thead>
+      <tbody>
+        <tr><td><code>/canvas</code></td><td><span class="lang-zh-only">產生本機 Live Canvas URL (Ch.15)</span><span class="lang-en-only">Print local Live Canvas URL (Ch.15)</span></td></tr>
+        <tr><td><code>/health</code></td><td><span class="lang-zh-only">回報 daemon + 各 channel 連線狀態</span><span class="lang-en-only">Report daemon + per-channel connection status</span></td></tr>
+        <tr><td><code>/why</code></td><td><span class="lang-zh-only">解釋「上一個回答」的推理鏈與引用片段</span><span class="lang-en-only">Explain the previous answer's chain-of-thought + cited chunks</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.7 技能生態系 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE III · CHAPTER 7</span>
+    <h1><span class="lang-zh-only">技能生態系</span><span class="lang-en-only">The Skills Ecosystem</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">Skills 是 OpenClaw 的「擴充程式」— 用 JavaScript 寫一個函式,就能讓 LLM 多會一招。本章解析 tool calling 機制與自製 skill 的設計準則。</span>
+      <span class="lang-en-only">Skills are OpenClaw's "plugins" — write one JavaScript function and the LLM gains a new capability. This chapter dissects tool calling and the design rules for custom skills.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">什麼是 Skill?</span><span class="lang-en-only">What is a Skill?</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">Tool Calling 機制</span><span class="lang-en-only">Tool calling</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">安裝社群 Skill</span><span class="lang-en-only">Installing community skills</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">自製 Skill 設計準則</span><span class="lang-en-only">Custom skill rules</span></a></li>
+      <li><a href="#sec5"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 什麼是 Skill?</span><span class="lang-en-only">1. What is a Skill?</span></h2>
+      <div class="lang-zh-only">
+        <p>把 LLM 想成「大腦」— 它會推理、寫字,但本身不會打電話、不會查股票、不會發 email。Skill 就是「手腳」:</p>
+        <ul>
+          <li>每個 skill 是一個<strong>有清晰簽名 (signature) 的函式</strong>:輸入、輸出、用途都用 JSON Schema 描述。</li>
+          <li>LLM 在推理時看到「目前有哪些 skill 可用」,自行決定要不要呼叫。</li>
+          <li>呼叫由 daemon 執行,結果再餵回 LLM 形成「下一輪推理」。</li>
+        </ul>
+        <p>這個三步循環(<strong>推理 → 呼叫 → 結果回灌</strong>)就是現代「Agentic AI」的骨架。Anthropic、OpenAI、Google 都採同樣模型,只是 API 細節不同。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Think of the LLM as the brain — it can reason, write, but can't dial phones, query stocks, or send emails. A skill is its hands and feet:</p>
+        <ul>
+          <li>Each skill is a <strong>function with a clear signature</strong>: inputs, outputs, purpose, all described in JSON Schema.</li>
+          <li>At inference time the LLM sees which skills are available and decides whether to invoke one.</li>
+          <li>The daemon executes the call and feeds the result back as the next reasoning turn.</li>
+        </ul>
+        <p>This three-step loop (<strong>reason → call → feed back</strong>) is the skeleton of modern "Agentic AI." Anthropic, OpenAI, Google all use the same model — only the API differs.</p>
+      </div>
+
+      <div class="arch-diagram">
+        <h4 style="margin-top:0">
+          <span class="lang-zh-only">🔁 Tool Calling 三步循環</span>
+          <span class="lang-en-only">🔁 The tool-calling loop</span>
+        </h4>
+        <div class="arch-flow">
+          <div class="arch-node"><span class="arch-icon">🧠</span>
+            <span class="lang-zh-only">LLM 推理</span><span class="lang-en-only">LLM reasons</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#10b981;background:#ecfdf5"><span class="arch-icon">🔧</span>
+            <span class="lang-zh-only">產生 tool_call</span><span class="lang-en-only">Emit tool_call</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#f59e0b;background:#fffbeb"><span class="arch-icon">⚙️</span>
+            <span class="lang-zh-only">執行 + 回傳結果</span><span class="lang-en-only">Execute & return</span>
+          </div>
+        </div>
+        <div class="arch-flow" style="margin-top:0.5rem">
+          <div></div>
+          <div class="arch-arrow">↺</div>
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. Tool Calling 機制深探</span><span class="lang-en-only">2. Tool Calling Internals</span></h2>
+      <div class="lang-zh-only">
+        <p>「LLM 怎麼決定要不要呼叫工具?」常被誤解為神秘。實際機制是:</p>
+        <ol>
+          <li>你在 API 請求裡放一個 <code>tools</code> 陣列,每項是 JSON Schema (name, description, parameters)。</li>
+          <li>模型在生成回應時,可以選擇輸出「工具呼叫」格式(像 JSON)而非自然語言。</li>
+          <li>應用程式偵測到工具呼叫格式,執行對應函式,把結果以 <code>tool_result</code> 訊息回灌給模型。</li>
+          <li>模型把結果納入下一輪推理,可能再呼叫,也可能直接回最終文字。</li>
+        </ol>
+        <p><strong>JSON Schema 的好壞直接決定模型「會不會用、用得對」。</strong> 太模糊,模型亂叫;太僵硬,模型不敢叫。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>"How does the LLM decide to call a tool?" sounds mysterious; the mechanism is straightforward:</p>
+        <ol>
+          <li>You put a <code>tools</code> array in the API request — each entry is JSON Schema (name, description, parameters).</li>
+          <li>When generating, the model may choose to emit a "tool call" structure instead of natural language.</li>
+          <li>The app detects the structure, runs the function, and feeds the output back as a <code>tool_result</code> message.</li>
+          <li>The model folds that result into the next reasoning turn — may call again, or emit final text.</li>
+        </ol>
+        <p><strong>The quality of your JSON Schema directly decides whether the model uses the tool correctly.</strong> Too vague and it misuses; too rigid and it avoids.</p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// Anthropic Claude tool definition example</span>
+{
+  <span class="c-key">"name"</span>: <span class="c-string">"get_stock_price"</span>,
+  <span class="c-key">"description"</span>: <span class="c-string">"Get the current stock price for a ticker symbol. Use this when the user asks about a stock's price or value. Do NOT use for crypto."</span>,
+  <span class="c-key">"input_schema"</span>: {
+    <span class="c-key">"type"</span>: <span class="c-string">"object"</span>,
+    <span class="c-key">"properties"</span>: {
+      <span class="c-key">"ticker"</span>: { <span class="c-key">"type"</span>: <span class="c-string">"string"</span>, <span class="c-key">"description"</span>: <span class="c-string">"Stock ticker, e.g. AAPL"</span> }
+    },
+    <span class="c-key">"required"</span>: [<span class="c-string">"ticker"</span>]
+  }
+}
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">教學重點</span><span class="lang-en-only">Teaching point</span></span>
+        <h4><span class="lang-zh-only">📝 把 description 寫得像「該何時用 / 何時不用」</span><span class="lang-en-only">📝 Write descriptions as "when to use / when not to use"</span></h4>
+        <p>
+          <span class="lang-zh-only">許多開發者只寫「<em>取得股價</em>」就結束。模型常因此誤用 — 看到「比特幣價格」也呼叫了。Anthropic 自家工具設計手冊建議:description 應該<strong>明確列出『在什麼情境用』『在什麼情境不要用』</strong>,把語意邊界教給模型。</span>
+          <span class="lang-en-only">Many devs write "<em>gets stock price</em>" and stop. The model then misuses it for "bitcoin price." Anthropic's own tool-design guide advises descriptions to <strong>explicitly state when to use it AND when to avoid it</strong>, teaching semantic boundaries.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 安裝社群 Skill</span><span class="lang-en-only">3. Installing Community Skills</span></h2>
+      <div class="lang-zh-only">
+        <p>OpenClaw 維護一個社群套件市集,類似 <code>npm</code>。基本指令:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>OpenClaw runs a community marketplace, similar to <code>npm</code>. Basic commands:</p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment"># 列出已安裝 / List installed</span>
+clawd skills list
+
+<span class="c-comment"># 從官方 registry 安裝 / Install from registry</span>
+clawd install weather
+clawd install stocks --version 2.1.0
+
+<span class="c-comment"># 從本地路徑安裝 (測試自製) / Install from local path</span>
+clawd install ./my-skill
+
+<span class="c-comment"># 暫時停用 / Disable temporarily</span>
+clawd skills disable stocks
+      </div>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ 來路不明的 Skill 等同把鑰匙給陌生人</span><span class="lang-en-only">⚠ Random skills are like handing your keys to a stranger</span></span>
+        <p>
+          <span class="lang-zh-only">Skill 是 JavaScript 程式碼,在你的 daemon 環境裡跑,擁有所有 daemon 權限(讀檔、發 email、上網)。安裝前必須:</span>
+          <span class="lang-en-only">A skill is JavaScript that runs in your daemon with all of the daemon's privileges (file, email, network). Before installing:</span>
+        </p>
+        <ul>
+          <li><span class="lang-zh-only">至少瀏覽一遍原始碼,確認沒有外部 fetch 到可疑網域</span><span class="lang-en-only">Skim the source — confirm no fetches to suspicious domains</span></li>
+          <li><span class="lang-zh-only">優先選有 Sigstore 簽章的版本</span><span class="lang-en-only">Prefer Sigstore-signed releases</span></li>
+          <li><span class="lang-zh-only">在 Docker 沙盒 (Ch.11) 內測試 24 小時後再給予生產權限</span><span class="lang-en-only">Test in a Docker sandbox (Ch.11) for 24 h before granting production access</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 自製 Skill 的設計準則</span><span class="lang-en-only">4. Designing Your Own Skills</span></h2>
+      <div class="lang-zh-only">
+        <p>寫一個好用的 skill,遵守五條原則:</p>
+        <ol>
+          <li><strong>一個 skill 做一件事</strong>(Single Responsibility):<code>get_stock_price</code> 不該同時做投資建議。</li>
+          <li><strong>輸入 schema 嚴格</strong>:每個欄位有 type、必填或可選、合法範圍。</li>
+          <li><strong>回傳結構化資料</strong>(JSON, 不是大段字串):便於 LLM 在後續推理引用。</li>
+          <li><strong>錯誤訊息要可動作</strong>:不只回「Error」,而是「ticker 'XXX' not found, suggested similar: ['XAX', 'XAB']」。</li>
+          <li><strong>純函數優先</strong>:如果可以,做成 stateless。需要狀態時明確標記。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>To write a usable skill, follow five rules:</p>
+        <ol>
+          <li><strong>One skill, one job</strong> (Single Responsibility): <code>get_stock_price</code> should not also produce investment advice.</li>
+          <li><strong>Strict input schema</strong>: every field has a type, required flag, valid range.</li>
+          <li><strong>Return structured data</strong> (JSON, not a paragraph): the LLM can reference fields in the next turn.</li>
+          <li><strong>Actionable errors</strong>: not just "Error" — say "ticker 'XXX' not found, did you mean ['XAX', 'XAB']?"</li>
+          <li><strong>Pure functions first</strong>: stateless when possible; flag state explicitly when not.</li>
+        </ol>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// skill.js minimal example</span>
+<span class="c-key">export const</span> manifest = {
+  name: <span class="c-string">'get_weather'</span>,
+  description: <span class="c-string">'Return current weather. Use only for natural-language place queries; do not use for forecasts beyond today.'</span>,
+  input_schema: {
+    type: <span class="c-string">'object'</span>,
+    properties: {
+      city: { type: <span class="c-string">'string'</span>, description: <span class="c-string">'City name, English'</span> }
+    },
+    required: [<span class="c-string">'city'</span>]
+  }
+};
+
+<span class="c-key">export async function</span> <span class="c-func">run</span>({ city }) {
+  <span class="c-key">const</span> r = <span class="c-key">await</span> fetch(<span class="c-string">`https://api.example.com/wx?q=${encodeURIComponent(city)}`</span>);
+  <span class="c-key">if</span> (!r.ok) <span class="c-key">return</span> { error: <span class="c-string">'lookup_failed'</span>, hint: <span class="c-string">'Try ISO city name'</span> };
+  <span class="c-key">return await</span> r.json();  <span class="c-comment">// 結構化資料回 LLM</span>
+}
+      </div>
+    </section>
+
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Tool Calling / Function Calling</span>:
+        <span class="lang-zh-only">LLM 在生成時改為輸出結構化「呼叫指令」,由應用層執行後回灌結果。</span>
+        <span class="lang-en-only">A mode where the LLM emits structured "call instructions" instead of text; the app executes and returns results.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">JSON Schema</span>:
+        <span class="lang-zh-only">描述工具輸入輸出結構的標準語言,Schema 寫得越精確,模型用得越正確。</span>
+        <span class="lang-en-only">A standard language for describing tool I/O; precise schemas yield correct use.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Single Responsibility</span>:
+        <span class="lang-zh-only">一個 skill 只做一件明確的事,讓模型容易組合多個 skill。</span>
+        <span class="lang-en-only">One skill = one clear job; lets the model compose many skills together.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Agentic Loop</span>:
+        <span class="lang-zh-only">推理 → 呼叫工具 → 結果回灌 → 再推理 的循環,直到模型輸出最終文字。</span>
+        <span class="lang-en-only">Reason → call tool → feed back → reason again — until the model emits final text.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter7" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter7-quiz.js"></script>
+</body>
+</html>

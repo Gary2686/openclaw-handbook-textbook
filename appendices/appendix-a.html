@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appendix A · config.yaml 預設參考 · OpenClaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">APPENDIX A</span>
+    <h1><span class="lang-zh-only">config.yaml 預設參考</span><span class="lang-en-only">Default config.yaml Reference</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">OpenClaw 主設定檔的最常見欄位與安全預設值,附使用情境說明。</span>
+      <span class="lang-en-only">Most common fields in OpenClaw's main config, with their secure defaults and use-case notes.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">區段</span><span class="lang-en-only">Sections</span></h4>
+    <ol>
+      <li><a href="#sec-gateway">gateway</a></li>
+      <li><a href="#sec-auth">auth</a></li>
+      <li><a href="#sec-models">models</a></li>
+      <li><a href="#sec-memory">memory</a></li>
+      <li><a href="#sec-safety">safety</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec-gateway" class="section-card">
+      <h2>gateway</h2>
+      <div class="code-block">
+gateway:
+  host: 127.0.0.1        <span class="c-comment"># 預設只綁本機,公網用 reverse proxy</span>
+  port: 7700
+  ws_path: /ws
+  max_message_kb: 64     <span class="c-comment"># 超大訊息拒收,降低 DoS 風險</span>
+      </div>
+      <p>
+        <span class="lang-zh-only">關鍵安全預設:<code>host: 127.0.0.1</code> 強制只接受本機請求。要對外服務,改用 Cloudflare Tunnel 或 nginx reverse proxy(Ch.3)。</span>
+        <span class="lang-en-only">Key safe default: <code>host: 127.0.0.1</code> binds locally only. For external access, front with a Cloudflare Tunnel or nginx reverse proxy (Ch.3).</span>
+      </p>
+    </section>
+
+    <section id="sec-auth" class="section-card">
+      <h2>auth</h2>
+      <div class="code-block">
+auth:
+  admin_user: gary        <span class="c-comment"># onboarding 寫入</span>
+  pairing_code_ttl: 600   <span class="c-comment"># 10 分鐘</span>
+  pairing_code_len: 8     <span class="c-comment"># base32</span>
+  default_role: guest     <span class="c-comment"># 新成員預設最低權限</span>
+  require_admin_confirm:  <span class="c-comment"># 動到這些 tool 需 admin 確認</span>
+    - email.send
+    - file.delete
+    - smart_home.unlock
+      </div>
+      <p>
+        <span class="lang-zh-only">預設值貫徹 Ch.12 的「default deny + admin singleton」原則。新增 tool 時記得評估是否該加入 confirm 名單。</span>
+        <span class="lang-en-only">Defaults embody Ch.12's "default deny + admin singleton." Whenever you add a tool, evaluate whether it belongs on the confirm list.</span>
+      </p>
+    </section>
+
+    <section id="sec-models" class="section-card">
+      <h2>models</h2>
+      <div class="code-block">
+models:
+  router:
+    classifier: claude-haiku
+    rules:
+      simple: claude-haiku
+      writing: claude-sonnet
+      reasoning: claude-opus
+  embeddings: nomic-embed-text  <span class="c-comment"># 本地,Ch.4 隱私考量</span>
+  prompt_caching: true          <span class="c-comment"># 預設開啟省 70%+ 輸入</span>
+      </div>
+      <p>
+        <span class="lang-zh-only">router 預設「便宜為主,複雜任務才升級」(Ch.13)。embeddings 走本地以同時兼顧隱私與成本。</span>
+        <span class="lang-en-only">Router defaults to "cheap by default, escalate only for complex tasks" (Ch.13). Embeddings go local for privacy and cost.</span>
+      </p>
+    </section>
+
+    <section id="sec-memory" class="section-card">
+      <h2>memory</h2>
+      <div class="code-block">
+memory:
+  workspace: ~/.clawd/workspace
+  markdown_per_session: true
+  rag:
+    enabled: true
+    chunk_tokens: 320
+    top_k: 5
+    similarity_threshold: 0.72
+  context_strategy: rag       <span class="c-comment"># sliding | summary | rag</span>
+  summary_every_n_turns: 20
+      </div>
+      <p>
+        <span class="lang-zh-only">預設用 RAG 取代「全歷史塞入 context」,避免 lost-in-the-middle 與成本暴漲(Ch.4)。</span>
+        <span class="lang-en-only">Defaults use RAG instead of stuffing full history — avoiding lost-in-the-middle and cost blowups (Ch.4).</span>
+      </p>
+    </section>
+
+    <section id="sec-safety" class="section-card">
+      <h2>safety</h2>
+      <div class="code-block">
+safety:
+  domain_allowlist:
+    - news.ycombinator.com
+    - github.com
+    - arxiv.org
+  download_max_mb: 5
+  network_default: deny
+  docker_sandbox: true
+  audit:
+    path: /var/log/clawd/audit.jsonl
+    chain_hash: sha256
+      </div>
+      <p>
+        <span class="lang-zh-only"><code>network_default: deny</code> 與 <code>domain_allowlist</code> 聯手實作「default deny + 顯式允許」(Ch.5, Ch.11)。audit 啟用鏈式雜湊(Ch.10)。</span>
+        <span class="lang-en-only"><code>network_default: deny</code> + <code>domain_allowlist</code> together enforce "default deny + explicit allow" (Ch.5, Ch.11). Audit uses chain-hash (Ch.10).</span>
+      </p>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+</body>
+</html>

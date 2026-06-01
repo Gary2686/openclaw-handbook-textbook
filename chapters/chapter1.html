@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.1 本地優先的典範轉移 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE I · CHAPTER 1</span>
+    <h1><span class="lang-zh-only">本地優先的典範轉移</span><span class="lang-en-only">The Paradigm Shift to Local</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">為什麼要把 AI 代理「搬回家裡」自己跑?從雲端 SaaS 到本地優先 (Local-First) 的架構,改變的不只是部署位置,更是隱私、所有權與長期可控性。</span>
+      <span class="lang-en-only">Why bring your AI agent home? Moving from cloud SaaS to a local-first architecture changes more than the deployment location — it changes who owns the privacy, the data, and the long-term control.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1">
+        <span class="lang-zh-only">為什麼選本地優先</span><span class="lang-en-only">Why Local-First</span></a></li>
+      <li><a href="#sec2">
+        <span class="lang-zh-only">隱私利益拆解</span><span class="lang-en-only">Privacy Benefits</span></a></li>
+      <li><a href="#sec3">
+        <span class="lang-zh-only">閘道服務與 WebSocket</span><span class="lang-en-only">Gateway & WebSocket</span></a></li>
+      <li><a href="#sec4">
+        <span class="lang-zh-only">硬體規格選擇</span><span class="lang-en-only">Hardware Sizing</span></a></li>
+      <li><a href="#sec5">
+        <span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz">
+        <span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <!-- Section 1 -->
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 為什麼選「本地優先」?</span><span class="lang-en-only">1. Why Choose "Local-First"?</span></h2>
+
+      <div class="lang-zh-only">
+        <p>「本地優先」(<em>Local-First</em>) 不是「拒絕雲端」的口號,而是一個明確的設計原則:<strong>資料的唯一權威來源 (Source of Truth) 必須放在使用者自己控制的裝置上,雲端只是可選的備援或同步管道</strong>。Martin Kleppmann 等人 (2019) 在著名論文〈Local-First Software〉裡將其定義為七項理想:長期可用、跨裝置運作、網路只是加分項、合作不犧牲所有權、長期保存、隱私內建、最終控制權在用戶。</p>
+
+        <p>把這個原則套用到 AI 代理,你會得到三條工程後果:</p>
+        <ol>
+          <li><strong>對話與記憶都在本機</strong>:不是把 token 丟給 OpenAI 或 Anthropic 然後忘掉,而是<strong>所有訊息、所有摘要、所有 RAG 向量都先落地到本機檔案系統</strong>。LLM API 只是被你叫來做「推理服務」的外部運算單元。</li>
+          <li><strong>啟動週期由你決定</strong>:Mac mini、Raspberry Pi、自家 VPS 都可以是宿主。即使原服務商倒了,你的代理仍然能跑。</li>
+          <li><strong>整合通道可拔可換</strong>:Telegram、WhatsApp、Discord 都是「前端輸入」,不是「資料的家」。資料始終留在你這。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p><em>Local-first</em> isn't a "say no to the cloud" slogan — it's an explicit design principle: <strong>the canonical source of truth for your data lives on a device you control, and the cloud is at most an optional backup or sync channel</strong>. Kleppmann et al. (2019), in their influential paper "Local-First Software," lay out seven ideals: long-term availability, multi-device support, network as enhancement, collaboration without losing ownership, longevity, privacy by default, and ultimate user control.</p>
+
+        <p>Applied to an AI agent, this principle yields three engineering consequences:</p>
+        <ol>
+          <li><strong>Conversations and memory live on your machine</strong>: instead of forwarding tokens to OpenAI/Anthropic and forgetting them, <strong>every message, every summary, every RAG vector is first persisted to your local filesystem</strong>. The LLM API is just an external inference service you call when needed.</li>
+          <li><strong>You decide the lifecycle</strong>: a Mac mini, a Raspberry Pi, or a self-rented VPS can all be the host. Even if the upstream vendor folds, your agent keeps running.</li>
+          <li><strong>Channels are pluggable</strong>: Telegram, WhatsApp, Discord are "input front-ends," not "data homes." The data always stays with you.</li>
+        </ol>
+      </div>
+
+      <div class="concept-card">
+        <span class="concept-term"><span class="lang-zh-only">概念:Local-First 七原則</span><span class="lang-en-only">Concept: The Seven Local-First Ideals</span></span><br>
+        <span class="lang-zh-only">No spinners (即時可用)、Multi-device、Network optional、Collaboration、Longevity、Privacy & security、User control。把這七條印出來貼在電腦旁,設計每一個新功能時都拿來檢查一遍。</span>
+        <span class="lang-en-only">No spinners (instant availability), multi-device, network optional, collaboration, longevity, privacy & security, user control. Tape them above your monitor and check each new feature against the list.</span>
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">📒 紙本日記 vs 雲端筆記</span><span class="lang-en-only">📒 Paper diary vs cloud notes</span></h4>
+        <p>
+          <span class="lang-zh-only">想像你的「日記」是寫在自家抽屜裡的紙本。即使全世界網路掛掉,你還是能翻開、還是能寫。雲端筆記 (Evernote、Notion) 一旦伺服器故障或公司倒閉,你就斷了。Local-First 就是「紙本日記」的數位版:你的代理人住在你家,訊息存在你家,只是有時會打電話 (API) 出去問人。</span>
+          <span class="lang-en-only">Picture your diary as a paper notebook in your own drawer. Even if the global internet collapses, you can still open it and write in it. A cloud notebook (Evernote, Notion) goes dark the moment the server fails or the company folds. Local-first is the digital version of the paper notebook: the agent lives in your house, the messages are in your house — it just phones an expert (the API) when it needs help.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 隱私利益拆解</span><span class="lang-en-only">2. Unpacking the Privacy Benefits</span></h2>
+
+      <div class="lang-zh-only">
+        <p>把對話跑在「第三方雲端」隱含三條暴露面,本地優先架構各別對應到具體緩解方法:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Running conversations through a "third-party cloud" implies three exposure surfaces; a local-first architecture has a concrete countermeasure for each.</p>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">暴露面</span><span class="lang-en-only">Exposure surface</span></th>
+            <th><span class="lang-zh-only">雲端 SaaS 預設行為</span><span class="lang-en-only">SaaS default behavior</span></th>
+            <th><span class="lang-zh-only">本地優先對策</span><span class="lang-en-only">Local-first countermeasure</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><span class="lang-zh-only">對話本身</span><span class="lang-en-only">Conversation content</span></strong></td>
+            <td><span class="lang-zh-only">儲存在廠商資料庫,可能用於模型再訓練</span><span class="lang-en-only">Stored in vendor DB; may feed model retraining</span></td>
+            <td><span class="lang-zh-only">純文字檔案落地到你的硬碟,只在「推理」時逐筆送出,不留存</span><span class="lang-en-only">Persisted as plain files on your disk; sent only at inference time, not stored upstream</span></td>
+          </tr>
+          <tr>
+            <td><strong><span class="lang-zh-only">長期記憶 / RAG 索引</span><span class="lang-en-only">Long-term memory / RAG index</span></strong></td>
+            <td><span class="lang-zh-only">寫入廠商向量資料庫,難以稽核</span><span class="lang-en-only">Written into vendor vector DB; hard to audit</span></td>
+            <td><span class="lang-zh-only">本地向量資料庫 (e.g. Chroma, sqlite-vss),你可以隨時 <code>grep</code> 或匯出</span><span class="lang-en-only">Local vector store (Chroma, sqlite-vss) you can <code>grep</code> or export at will</span></td>
+          </tr>
+          <tr>
+            <td><strong><span class="lang-zh-only">中繼資料 (時間、IP、頻率)</span><span class="lang-en-only">Metadata (time, IP, frequency)</span></strong></td>
+            <td><span class="lang-zh-only">記錄在服務商的請求日誌</span><span class="lang-en-only">Captured in vendor request logs</span></td>
+            <td><span class="lang-zh-only">由你的閘道服務集中代理,可以匿名化、聚合或丟棄</span><span class="lang-en-only">Routed via your own gateway; can be anonymized, batched, or dropped</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-warn">
+        <strong><span class="lang-zh-only">⚠ 隱私 ≠ 安全</span><span class="lang-en-only">⚠ Privacy ≠ security</span></strong>
+        <p><span class="lang-zh-only">這兩個概念常被混用。「隱私」談的是「誰看得到」;「安全」談的是「能不能被打穿」。本地優先解決前者,但若你的 Mac mini 沒設防火牆,駭客一樣可以爬進來。本書後半模組 IV 就在處理「安全」。</span>
+        <span class="lang-en-only">The two are often conflated. <em>Privacy</em> is about "who can see"; <em>security</em> is about "can it be breached." Local-first solves the former. If your Mac mini has no firewall, an attacker can still crawl in. Module IV (later in the book) tackles security.</span></p>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 閘道服務:控制平面的 WebSocket</span><span class="lang-en-only">3. The Gateway Service: A WebSocket Control Plane</span></h2>
+
+      <div class="lang-zh-only">
+        <p>當你的代理同時要接 Telegram、WhatsApp、Discord、本地 CLI 四個前端,系統不能在每個頻道裡放一個複本。標準做法是建立一個「閘道」(<em>Gateway</em>),由它擔任唯一的「<strong>控制平面</strong>」(Control Plane):</p>
+        <ul>
+          <li>所有頻道的訊息都透過 WebSocket 推進閘道。</li>
+          <li>閘道根據「使用者身份」與「來源頻道」路由訊息到正確的代理 Session。</li>
+          <li>代理產生的回應再由閘道分發回原頻道。</li>
+        </ul>
+        <p>這種「中心化路由 + 分散式前端」的設計在系統工程裡有個經典名字:<strong>Hub-and-Spoke 拓撲</strong>。它的好處是<strong>每多接一個新頻道,只需要寫一個「Spoke 介面卡 (adapter)」就好</strong>,核心代理邏輯不必動。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>When your agent has to serve Telegram, WhatsApp, Discord, and a local CLI simultaneously, you can't copy the agent into each channel. The standard move is to build a <em>Gateway</em> that acts as the single <strong>control plane</strong>:</p>
+        <ul>
+          <li>Messages from every channel are pushed to the gateway over WebSocket.</li>
+          <li>The gateway routes each message to the correct agent session based on user identity and source channel.</li>
+          <li>Agent responses go back through the gateway to the originating channel.</li>
+        </ul>
+        <p>This "centralized routing + distributed front-ends" pattern has a classic name in systems engineering: <strong>hub-and-spoke topology</strong>. Its win: <strong>adding a new channel only requires a thin "spoke adapter"</strong> — the core agent logic stays untouched.</p>
+      </div>
+
+      <div class="arch-diagram">
+        <h4 style="margin-top:0">
+          <span class="lang-zh-only">🛰 閘道架構示意</span>
+          <span class="lang-en-only">🛰 Gateway architecture</span>
+        </h4>
+        <div class="arch-flow">
+          <div class="arch-node"><span class="arch-icon">📱</span>Telegram</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#f59e0b;background:#fffbeb"><span class="arch-icon">🛰</span>
+            <span class="lang-zh-only">閘道 (WS)</span>
+            <span class="lang-en-only">Gateway (WS)</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#10b981;background:#ecfdf5"><span class="arch-icon">🧠</span>
+            <span class="lang-zh-only">代理核心</span>
+            <span class="lang-en-only">Agent core</span>
+          </div>
+        </div>
+        <div class="arch-flow" style="margin-top:0.5rem">
+          <div class="arch-node"><span class="arch-icon">💬</span>WhatsApp</div>
+          <div class="arch-arrow">↗</div>
+          <div></div>
+          <div class="arch-arrow">↘</div>
+          <div class="arch-node" style="border-color:#10b981;background:#ecfdf5"><span class="arch-icon">📂</span>
+            <span class="lang-zh-only">記憶 / 技能</span>
+            <span class="lang-en-only">Memory / Skills</span>
+          </div>
+        </div>
+        <div class="arch-flow" style="margin-top:0.5rem">
+          <div class="arch-node"><span class="arch-icon">🎮</span>Discord</div>
+          <div class="arch-arrow">↗</div>
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+      </div>
+
+      <h3><span class="lang-zh-only">為什麼是 WebSocket,不是 HTTP?</span><span class="lang-en-only">Why WebSocket, not HTTP?</span></h3>
+      <div class="lang-zh-only">
+        <p>HTTP 是「請求 → 回應」的單次往返。代理人需要的卻是<strong>長連線、雙向、低延遲</strong>:</p>
+        <ul>
+          <li><strong>長連線</strong>:訊息隨時可能來,不該每秒 polling。</li>
+          <li><strong>雙向</strong>:除了使用者發來的訊息,代理也會「主動推播」(例如 cron 觸發的早報)。</li>
+          <li><strong>低延遲</strong>:對話體驗需要小於 200 ms 的回應。</li>
+        </ul>
+        <p>WebSocket (RFC 6455) 在 TCP 之上建立一個「升級 (Upgrade) 過的 HTTP 連線」,之後雙方可以隨時推訊息。這是即時聊天工具的標準骨幹。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>HTTP is a one-shot request/response cycle. An agent needs <strong>long-lived, bidirectional, low-latency</strong> messaging:</p>
+        <ul>
+          <li><strong>Long-lived</strong> — messages can arrive any time; polling every second is wasteful.</li>
+          <li><strong>Bidirectional</strong> — besides user-initiated messages, the agent also <em>pushes</em> notifications (e.g. a cron-triggered morning briefing).</li>
+          <li><strong>Low-latency</strong> — conversational UX wants sub-200 ms turnarounds.</li>
+        </ul>
+        <p>WebSocket (RFC 6455) upgrades an HTTP connection over TCP into a full-duplex channel; either side can push at will. It's the standard backbone for real-time chat infrastructure.</p>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 硬體規格:怎麼挑你的「家用伺服器」</span><span class="lang-en-only">4. Hardware Sizing: Picking Your Home Server</span></h2>
+
+      <div class="lang-zh-only">
+        <p>本地優先代理人 24/7 在背景跑,工作量主要分三塊:</p>
+        <ul>
+          <li><strong>I/O 與排程</strong>:閘道服務、cron、檔案讀寫 — 都是輕量工作。</li>
+          <li><strong>網路請求</strong>:呼叫 LLM API、抓網頁、收 Email — 也偏輕量。</li>
+          <li><strong>本地推理 (可選)</strong>:跑 Ollama / llama.cpp 等本地模型 — 重量級。</li>
+        </ul>
+      </div>
+      <div class="lang-en-only">
+        <p>A local-first agent runs 24/7 in the background. Its workload falls into three buckets:</p>
+        <ul>
+          <li><strong>I/O & scheduling</strong>: gateway, cron, filesystem reads/writes — lightweight.</li>
+          <li><strong>Network requests</strong>: LLM API calls, web scraping, email — also light.</li>
+          <li><strong>Local inference (optional)</strong>: Ollama / llama.cpp / vLLM — heavy.</li>
+        </ul>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">情境</span><span class="lang-en-only">Use case</span></th>
+            <th><span class="lang-zh-only">建議硬體</span><span class="lang-en-only">Recommended hardware</span></th>
+            <th><span class="lang-zh-only">記憶體</span><span class="lang-en-only">RAM</span></th>
+            <th><span class="lang-zh-only">儲存</span><span class="lang-en-only">Storage</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="lang-zh-only">純 API 模式 (Claude/GPT)</span><span class="lang-en-only">API-only mode</span></td>
+            <td>Raspberry Pi 5 / VPS 2vCPU</td>
+            <td>4 GB</td>
+            <td>32 GB</td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">家用主力 + RAG</span><span class="lang-en-only">Daily driver + RAG</span></td>
+            <td>Mac mini M2 / 中階 NUC</td>
+            <td>16 GB</td>
+            <td>256 GB SSD</td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">本地 7B – 13B 模型推理</span><span class="lang-en-only">Local 7B – 13B inference</span></td>
+            <td>Mac mini M4 Pro / RTX 4060+</td>
+            <td>32 – 48 GB</td>
+            <td>512 GB+ SSD</td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">本地 70B 模型推理</span><span class="lang-en-only">Local 70B inference</span></td>
+            <td>Mac Studio M3 Ultra / 2× RTX 4090</td>
+            <td>64 – 128 GB</td>
+            <td>1 TB+ NVMe</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">教學重點</span><span class="lang-en-only">Teaching point</span></span>
+        <h4><span class="lang-zh-only">「夠用」原則,不要過度配置</span><span class="lang-en-only">"Just enough" — avoid over-provisioning</span></h4>
+        <p>
+          <span class="lang-zh-only">大多數的家用代理人 90% 的工作都是「等使用者敲訊息」。CPU 多半閒置。把錢花在<strong>記憶體</strong>與<strong>SSD</strong>遠比花在多核 CPU 重要 — 因為 RAG 索引與對話歷史會吃 RAM,而頻繁的小檔讀寫會吃 IOPS。</span>
+          <span class="lang-en-only">A home agent spends 90% of its time idling, waiting for the next message. Spending on <strong>RAM</strong> and <strong>SSD</strong> beats spending on more CPU cores: RAG indices and chat history live in RAM, and frequent small reads/writes hammer IOPS.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5 -->
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 本章關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Local-First</span>:
+        <span class="lang-zh-only">資料權威來源在使用者自己的裝置上的設計原則。</span>
+        <span class="lang-en-only">A design principle where the canonical data source lives on the user's own device.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Gateway / Control Plane</span>:
+        <span class="lang-zh-only">統一接收所有頻道訊息並路由給代理核心的中央服務。</span>
+        <span class="lang-en-only">A central service that ingests all channel traffic and routes it to the agent core.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">WebSocket (RFC 6455)</span>:
+        <span class="lang-zh-only">全雙工長連線協定,適合即時聊天場景。</span>
+        <span class="lang-en-only">A full-duplex long-lived connection protocol; the standard for real-time messaging.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Hub-and-Spoke</span>:
+        <span class="lang-zh-only">中心化路由的拓撲,新增前端只需加一個 spoke。</span>
+        <span class="lang-en-only">A centralized topology where adding a new front-end requires only a thin spoke.</span>
+      </div>
+    </section>
+
+    <!-- Quiz -->
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter1" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。內容為教學詮釋,僅供本人線上教學使用。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026). Independent teaching commentary, for classroom use only.</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter1-quiz.js"></script>
+</body>
+</html>

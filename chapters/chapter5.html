@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.5 瀏覽器自動化 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE II · CHAPTER 5</span>
+    <h1><span class="lang-zh-only">瀏覽器自動化</span><span class="lang-en-only">Browser Automation</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">讓代理人「上網」:Headless Chromium、cookies、登入會話,以及為什麼安全邊界比功能本身更重要。</span>
+      <span class="lang-en-only">Let the agent browse: headless Chromium, cookies, login sessions — and why safety limits matter more than features.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">為何要瀏覽器自動化?</span><span class="lang-en-only">Why browser automation?</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">Headless Chromium</span><span class="lang-en-only">Headless Chromium</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">Session 與 Cookie</span><span class="lang-en-only">Sessions & cookies</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">安全邊界:網域白名單</span><span class="lang-en-only">Safety: domain allowlists</span></a></li>
+      <li><a href="#sec5"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 為什麼代理人需要瀏覽器?</span><span class="lang-en-only">1. Why does an agent need a browser?</span></h2>
+      <div class="lang-zh-only">
+        <p>純粹的 LLM API 呼叫只能處理「文字 in / 文字 out」。但很多任務需要的卻是「上網執行動作」:</p>
+        <ul>
+          <li><strong>動態網頁</strong>:現代網站大量靠 JavaScript 渲染。<code>fetch()</code> 拿回的 HTML 是空殼。</li>
+          <li><strong>登入後內容</strong>:Gmail、Notion、銀行 — 需要保留 session cookie 才能看到。</li>
+          <li><strong>互動行為</strong>:填表單、點按鈕、上傳檔案。</li>
+        </ul>
+        <p>瀏覽器自動化解決這三件事。標準工具鏈:</p>
+        <ul>
+          <li><strong>Puppeteer</strong>:Google 維護,Node.js 為主,操作 Chromium。</li>
+          <li><strong>Playwright</strong>:Microsoft 維護,跨 Chromium / Firefox / WebKit,API 更現代。</li>
+        </ul>
+        <p>本課程推薦 Playwright — 它對 trace 除錯與多瀏覽器一致性都優於 Puppeteer。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Pure LLM API calls do "text in, text out." But many tasks demand "go to the web and act":</p>
+        <ul>
+          <li><strong>Dynamic pages</strong> — modern sites are JS-rendered. <code>fetch()</code> returns an empty shell.</li>
+          <li><strong>Login-walled content</strong> — Gmail, Notion, banks need session cookies.</li>
+          <li><strong>Interactive behavior</strong> — filling forms, clicking buttons, uploading files.</li>
+        </ul>
+        <p>Browser automation handles all three. The standard stack:</p>
+        <ul>
+          <li><strong>Puppeteer</strong> — maintained by Google, Node.js, drives Chromium.</li>
+          <li><strong>Playwright</strong> — maintained by Microsoft, covers Chromium / Firefox / WebKit with a more modern API.</li>
+        </ul>
+        <p>This course recommends Playwright — better trace debugging and multi-browser parity than Puppeteer.</p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. Headless Chromium 是什麼?</span><span class="lang-en-only">2. What is Headless Chromium?</span></h2>
+      <div class="lang-zh-only">
+        <p>「Headless」字面意思:沒有「頭」— 也就是沒有 UI 視窗。它仍然是完整的 Chromium 瀏覽器,有相同的 V8 引擎、Blink 渲染、網路堆疊,只是沒人「看」它顯示。</p>
+        <p>為什麼伺服器要它?</p>
+        <ol>
+          <li><strong>沒有顯示卡也能跑</strong>:VPS、Pi、Docker container 都能執行。</li>
+          <li><strong>速度快</strong>:不用畫像素到螢幕,CPU 全給 JS / 網路 / DOM。</li>
+          <li><strong>可程式化</strong>:透過 CDP (Chrome DevTools Protocol) 接收指令,做點擊、輸入、截圖。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>"Headless" literally means without a head — no UI window. It's still a full Chromium with the same V8, Blink renderer, and network stack — there's just no human watching the pixels.</p>
+        <p>Why a server wants it:</p>
+        <ol>
+          <li><strong>No GPU required</strong> — runs on a VPS, a Pi, inside Docker.</li>
+          <li><strong>Fast</strong> — pixels aren't painted; CPU goes to JS, network, DOM.</li>
+          <li><strong>Programmable</strong> — via CDP (Chrome DevTools Protocol), receive click/type/screenshot commands.</li>
+        </ol>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// Playwright minimal example</span>
+<span class="c-key">import</span> { chromium } <span class="c-key">from</span> <span class="c-string">'playwright'</span>;
+
+<span class="c-key">const</span> browser = <span class="c-key">await</span> chromium.<span class="c-func">launch</span>({ headless: <span class="c-key">true</span> });
+<span class="c-key">const</span> context = <span class="c-key">await</span> browser.<span class="c-func">newContext</span>({ storageState: <span class="c-string">'./session.json'</span> });
+<span class="c-key">const</span> page = <span class="c-key">await</span> context.<span class="c-func">newPage</span>();
+
+<span class="c-key">await</span> page.<span class="c-func">goto</span>(<span class="c-string">'https://news.ycombinator.com'</span>);
+<span class="c-key">const</span> titles = <span class="c-key">await</span> page.$$<span class="c-func">eval</span>(<span class="c-string">'.titleline &gt; a'</span>, els =&gt; els.<span class="c-func">map</span>(e =&gt; e.innerText));
+<span class="c-key">await</span> browser.<span class="c-func">close</span>();
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🎬 沒有觀眾的劇場</span><span class="lang-en-only">🎬 A theater with no audience</span></h4>
+        <p>
+          <span class="lang-zh-only">想像舞台劇照常上演,只是「沒人坐在台下看」。演員、道具、燈光全都還在運作,你的「控制助理」(你的代理人) 在舞台後手裡拿著對講機,告訴演員「現在走到左邊三步」、「拿起那杯水」、「拍張照片給我」。Headless browser 就是這個沒人看的舞台 — 行為與「給人看」的版本完全一致,只是省下了畫面。</span>
+          <span class="lang-en-only">Imagine a play running normally, but no one's in the seats. Actors, props, lights all work; a director (your agent) backstage radios cues: "take three steps left," "pick up the cup," "snap a photo." Headless is that empty-house theater — identical behavior, no audience pixels.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. Session 與 Cookie:處理登入</span><span class="lang-en-only">3. Sessions & Cookies: Handling Logins</span></h2>
+      <div class="lang-zh-only">
+        <p>HTTP 本身是無狀態的。「你登入了」這件事,實際上是由<strong>瀏覽器幫你存一塊 cookie</strong>,後續請求帶上這塊 cookie,網站才認得你。</p>
+        <p>對代理人而言,有兩種登入策略:</p>
+        <ol>
+          <li><strong>手動登入一次,持久化儲存 (recommended)</strong>:你本人在 headed 模式下登入,把瀏覽器狀態 (<code>storageState</code>) 存成檔案。之後每次自動化都「載入」這個狀態,跳過登入流程。Playwright 的 <code>storageState: './session.json'</code> 就是這個用途。</li>
+          <li><strong>讓代理人填表單登入</strong>:代理人需要持有你的帳號密碼。<strong>強烈不建議</strong>:憑據在記憶體與日誌中暴露面太大,而且絕大多數網站會偵測「機器登入」並觸發二階段驗證或封鎖。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>HTTP itself is stateless. "Being logged in" is in reality a <strong>cookie the browser holds for you</strong>; subsequent requests carry it and the site recognizes you.</p>
+        <p>Two strategies for the agent:</p>
+        <ol>
+          <li><strong>Manual one-time login, persist the state (recommended)</strong> — you log in once in headed mode and save the browser <code>storageState</code> to disk. Future runs load that state and skip login. Playwright's <code>storageState: './session.json'</code> exists for this.</li>
+          <li><strong>Let the agent fill the login form</strong> — requires giving it credentials. <strong>Strongly discouraged</strong>: credentials get exposed in memory and logs, and most sites detect bot logins and trigger 2FA or bans.</li>
+        </ol>
+      </div>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ session 檔的保護</span><span class="lang-en-only">⚠ Protecting the session file</span></span>
+        <p>
+          <span class="lang-zh-only"><code>session.json</code> 等同於你的「登入身份證」。任何人拿到都能<strong>偽裝成你</strong>登入網站。處理規範:</span>
+          <span class="lang-en-only"><code>session.json</code> is effectively your identity badge. Anyone who grabs it can impersonate you. Handling rules:</span>
+        </p>
+        <ul>
+          <li><span class="lang-zh-only">檔案權限設 <code>600</code> (僅 daemon user 可讀)</span><span class="lang-en-only">File mode <code>600</code> — daemon user only</span></li>
+          <li><span class="lang-zh-only">放在 daemon 使用者的家目錄而非全域路徑</span><span class="lang-en-only">Store in the daemon user's home, not a shared path</span></li>
+          <li><span class="lang-zh-only">配合磁碟加密 (FileVault / LUKS) 才能阻止離線複製</span><span class="lang-en-only">Combine with disk encryption (FileVault / LUKS) to defeat offline copying</span></li>
+          <li><span class="lang-zh-only">列入定期輪替:每 N 天重新手動登入一次</span><span class="lang-en-only">Rotate periodically — re-login manually every N days</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 安全邊界:網域白名單</span><span class="lang-en-only">4. Safety Limits: The Domain Allowlist</span></h2>
+      <div class="lang-zh-only">
+        <p>「讓代理人能上網」是一把雙面刃 — 它<strong>同時</strong>意味著「攻擊者能透過任何網頁餵指令進代理人」(這就是 Ch.10 將討論的 prompt injection)。緩解策略:</p>
+        <ol>
+          <li><strong>網域白名單 (Allowlist)</strong>:預先定義允許瀏覽的網域。其他一律拒絕,連 redirect 也要驗證。</li>
+          <li><strong>下載大小上限</strong>:防止「下載 10 GB 圖片」的資源耗盡攻擊。</li>
+          <li><strong>動作頻率上限</strong>:每分鐘最多 N 次 page.goto(),避免被當 DDoS 來源。</li>
+          <li><strong>Referrer 與 User-Agent 標明</strong>:誠實標識「我是某 bot」,符合 robots.txt 倫理。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>"Letting the agent browse" is a double-edged sword — it also means <strong>"any web page can feed instructions back into the agent"</strong> (the prompt-injection topic of Ch.10). Mitigations:</p>
+        <ol>
+          <li><strong>Domain allowlist</strong> — predefine the sites the agent may visit. Reject all others, including redirect targets.</li>
+          <li><strong>Download size cap</strong> — block "fetch 10 GB of images" resource-exhaustion.</li>
+          <li><strong>Action-rate cap</strong> — at most N page.goto() per minute; you don't want to look like a DDoS source.</li>
+          <li><strong>Honest Referrer / User-Agent</strong> — identify the bot truthfully; respect robots.txt.</li>
+        </ol>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// 白名單與大小上限 / Allowlist + size cap</span>
+<span class="c-key">const</span> ALLOW = [<span class="c-string">'news.ycombinator.com'</span>, <span class="c-string">'github.com'</span>, <span class="c-string">'arxiv.org'</span>];
+
+<span class="c-key">async function</span> <span class="c-func">safeGoto</span>(page, url) {
+  <span class="c-key">const</span> host = <span class="c-key">new</span> URL(url).hostname;
+  <span class="c-key">if</span> (!ALLOW.includes(host)) <span class="c-key">throw new</span> Error(<span class="c-string">`Domain not allowed: ${host}`</span>);
+  page.<span class="c-func">on</span>(<span class="c-string">'response'</span>, <span class="c-key">async</span> r =&gt; {
+    <span class="c-key">const</span> size = +(r.<span class="c-func">headers</span>()[<span class="c-string">'content-length'</span>] || 0);
+    <span class="c-key">if</span> (size &gt; 5_000_000) <span class="c-key">throw new</span> Error(<span class="c-string">'Response too large'</span>);
+  });
+  <span class="c-key">await</span> page.<span class="c-func">goto</span>(url, { waitUntil: <span class="c-string">'domcontentloaded'</span>, timeout: 10_000 });
+}
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">教學重點</span><span class="lang-en-only">Teaching point</span></span>
+        <h4><span class="lang-zh-only">🎯 預設拒絕 (Default Deny)</span><span class="lang-en-only">🎯 Default Deny</span></h4>
+        <p>
+          <span class="lang-zh-only">資安界稱白名單為「<strong>預設拒絕</strong>」模型:除非有明確的「允許」紀錄,否則一律不通過。它的反面 — <strong>預設允許</strong> (黑名單) — 永遠跑輸:你列舉不完所有壞網站,但所有「未在名單上」的好網站都還是可以走 → 攻擊者只要找一個沒被列入黑名單的站就贏了。</span>
+          <span class="lang-en-only">In security, allowlisting is called <strong>"default deny"</strong>: nothing passes unless explicitly listed. Its opposite — <strong>default allow</strong> (denylist) — always loses: you can never enumerate every bad site, but "anything not on the list" still passes — so an attacker only needs one site not on your blocklist.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Headless Browser</span>:
+        <span class="lang-zh-only">沒有 UI 顯示但功能完整的瀏覽器,專為自動化與伺服器執行設計。</span>
+        <span class="lang-en-only">A fully functional browser without UI rendering, designed for automation and servers.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">CDP (Chrome DevTools Protocol)</span>:
+        <span class="lang-zh-only">Chromium 對外暴露的控制協定,Puppeteer / Playwright 都建構在其上。</span>
+        <span class="lang-en-only">Chromium's external control protocol; Puppeteer and Playwright build on top of it.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">storageState</span>:
+        <span class="lang-zh-only">Playwright 把 cookie + localStorage 序列化的檔案,用於跨 session 還原登入。</span>
+        <span class="lang-en-only">A Playwright serialization of cookies + localStorage that restores a logged-in session across runs.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Default Deny</span>:
+        <span class="lang-zh-only">資安策略:除非明確允許,否則一律拒絕。白名單即此模型的實作。</span>
+        <span class="lang-en-only">Security stance: everything is denied unless explicitly allowed. Allowlists are its implementation.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter5" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter5-quiz.js"></script>
+</body>
+</html>

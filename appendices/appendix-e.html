@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appendix E · 術語表 · OpenClaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  .glossary dt { font-weight: 700; color: var(--primary); margin-top: 0.75rem; }
+  .glossary dd { margin-left: 0; color: var(--text-soft); margin-bottom: 0.5rem; }
+  .glossary .ref { font-size: 0.78rem; color: var(--accent); margin-left: 0.5rem; }
+</style>
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">APPENDIX E</span>
+    <h1><span class="lang-zh-only">術語表</span><span class="lang-en-only">Glossary of Terms</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">本教材出現的關鍵技術與資安術語,以章節錨點交叉索引。</span>
+      <span class="lang-en-only">Key technical and security terms appearing throughout the textbook, cross-referenced by chapter.</span>
+    </p>
+  </div>
+</section>
+
+<main class="container" style="padding-top:2rem;padding-bottom:3rem">
+  <section class="section-card">
+    <dl class="glossary">
+
+      <dt>Agentic Loop <span class="ref">Ch.7</span></dt>
+      <dd><span class="lang-zh-only">LLM 推理 → 呼叫工具 → 結果回灌 → 再推理,直到輸出最終文字的循環。</span><span class="lang-en-only">Loop of reason → call tool → feed result back → reason again, until final text.</span></dd>
+
+      <dt>Access Token / Refresh Token <span class="ref">Ch.9</span></dt>
+      <dd><span class="lang-zh-only">OAuth 中短時效的存取憑證與長期效用的補發憑證。</span><span class="lang-en-only">OAuth's short-lived access credential and long-lived refresh credential.</span></dd>
+
+      <dt>Adapter Pattern <span class="ref">Ch.16</span></dt>
+      <dd><span class="lang-zh-only">把外部協定的差異包裝在 adapter 中,核心邏輯與其解耦。</span><span class="lang-en-only">Wrap external protocol differences inside adapters, decoupling the core.</span></dd>
+
+      <dt>Audit Log (tamper-evident) <span class="ref">Ch.10</span></dt>
+      <dd><span class="lang-zh-only">用鏈式雜湊讓事後修改可被偵測的稽核紀錄。</span><span class="lang-en-only">Append-only log whose hash chain makes retroactive edits detectable.</span></dd>
+
+      <dt>BotFather <span class="ref">Ch.3</span></dt>
+      <dd><span class="lang-zh-only">Telegram 官方建立 bot 的工具;發放 token。</span><span class="lang-en-only">Telegram's official bot factory; issues tokens.</span></dd>
+
+      <dt>Circuit Breaker <span class="ref">Ch.15</span></dt>
+      <dd><span class="lang-zh-only">連續失敗達閾值即跳閘,冷卻後半開測試以保護上游的模式。</span><span class="lang-en-only">Pattern that trips on consecutive failures, half-opens after cooldown, protecting upstream.</span></dd>
+
+      <dt>cgroups / namespaces <span class="ref">Ch.11</span></dt>
+      <dd><span class="lang-zh-only">Linux 內核的資源隔離與視角隔離原語;Docker 底層。</span><span class="lang-en-only">Linux kernel primitives for resource and view isolation; Docker's foundation.</span></dd>
+
+      <dt>Chain Hash <span class="ref">Ch.10</span></dt>
+      <dd><span class="lang-zh-only">每筆紀錄雜湊含前一筆,形成可偵測竄改的鏈。</span><span class="lang-en-only">Each entry's hash includes the prior; the chain makes tampering detectable.</span></dd>
+
+      <dt>Confused Deputy <span class="ref">Ch.10</span></dt>
+      <dd><span class="lang-zh-only">特權程式被低權使用者誘導,代為執行越權動作。</span><span class="lang-en-only">A privileged process tricked by an unprivileged caller into doing what they couldn't directly.</span></dd>
+
+      <dt>Cosine Similarity <span class="ref">Ch.4</span></dt>
+      <dd><span class="lang-zh-only">兩向量夾角的餘弦值,用於量化語意相似度。</span><span class="lang-en-only">Cosine of the angle between two vectors; quantifies semantic similarity.</span></dd>
+
+      <dt>Default Deny <span class="ref">Ch.5, Ch.11, Ch.12</span></dt>
+      <dd><span class="lang-zh-only">資安策略:除非明確允許,否則一律拒絕。</span><span class="lang-en-only">Security stance: deny unless explicitly allowed.</span></dd>
+
+      <dt>Defense in Depth <span class="ref">Ch.6, Ch.11</span></dt>
+      <dd><span class="lang-zh-only">同時部署多層獨立防禦,使失效機率相乘。</span><span class="lang-en-only">Independent layered defenses so failure probabilities multiply down.</span></dd>
+
+      <dt>Embedding <span class="ref">Ch.4</span></dt>
+      <dd><span class="lang-zh-only">把文字映射到高維向量空間的表示。</span><span class="lang-en-only">A mapping from text to a high-dim vector representation.</span></dd>
+
+      <dt>Exponential Backoff + Jitter <span class="ref">Ch.15</span></dt>
+      <dd><span class="lang-zh-only">指數遞增等候 + 隨機抖動,防止驚群效應。</span><span class="lang-en-only">Geometrically growing waits + random jitter to block thundering herd.</span></dd>
+
+      <dt>Gateway / Control Plane <span class="ref">Ch.1</span></dt>
+      <dd><span class="lang-zh-only">統一接收所有頻道訊息並路由的中央服務。</span><span class="lang-en-only">A central service that ingests all channel traffic and routes it.</span></dd>
+
+      <dt>GGUF <span class="ref">Ch.13</span></dt>
+      <dd><span class="lang-zh-only">llama.cpp 系統採用的量化權重檔格式。</span><span class="lang-en-only">llama.cpp's quantized weight file format.</span></dd>
+
+      <dt>Headless Browser <span class="ref">Ch.5</span></dt>
+      <dd><span class="lang-zh-only">沒有 UI 但功能完整的瀏覽器,專為自動化設計。</span><span class="lang-en-only">A fully-functional browser without UI; designed for automation.</span></dd>
+
+      <dt>Hexagonal Architecture (Ports & Adapters) <span class="ref">Ch.16</span></dt>
+      <dd><span class="lang-zh-only">Cockburn 提出的「核心穩定 + 邊緣可換」設計。</span><span class="lang-en-only">Cockburn's "stable core + replaceable edges" design.</span></dd>
+
+      <dt>HMAC Signature <span class="ref">Ch.8</span></dt>
+      <dd><span class="lang-zh-only">用共享密鑰算的訊息驗證碼;webhook 真實性的標準驗證。</span><span class="lang-en-only">Message-authentication code keyed by a shared secret; standard webhook verification.</span></dd>
+
+      <dt>Hub-and-Spoke <span class="ref">Ch.1</span></dt>
+      <dd><span class="lang-zh-only">中心化路由的拓撲,新增前端只需加 spoke。</span><span class="lang-en-only">Centralized topology; adding a front-end means adding a thin spoke.</span></dd>
+
+      <dt>JSON Schema <span class="ref">Ch.7</span></dt>
+      <dd><span class="lang-zh-only">描述資料結構的標準語言;工具 I/O 契約。</span><span class="lang-en-only">A standard for describing data structure; the tool I/O contract.</span></dd>
+
+      <dt>Local-First <span class="ref">Ch.1</span></dt>
+      <dd><span class="lang-zh-only">資料的權威來源位於使用者裝置的設計原則。</span><span class="lang-en-only">Design principle: canonical data source lives on the user's device.</span></dd>
+
+      <dt>Long Polling <span class="ref">Ch.3</span></dt>
+      <dd><span class="lang-zh-only">主動向伺服器拉訊息,連線保持到事件或超時。</span><span class="lang-en-only">Client holds an open request until an event or timeout.</span></dd>
+
+      <dt>Lost in the Middle <span class="ref">Ch.4</span></dt>
+      <dd><span class="lang-zh-only">LLM 對長 prompt 中段資訊回憶率下降的 U 型現象 (Liu et al., 2023)。</span><span class="lang-en-only">LLMs recall middle-of-prompt content worse than start/end — U shape (Liu et al., 2023).</span></dd>
+
+      <dt>OAuth 2.0 / OIDC <span class="ref">Ch.9</span></dt>
+      <dd><span class="lang-zh-only">授權委派協定 / 其上的身份識別層。</span><span class="lang-en-only">Authorization-delegation protocol / its identity layer.</span></dd>
+
+      <dt>Persona <span class="ref">Ch.14</span></dt>
+      <dd><span class="lang-zh-only">獨立系統提示 + 工具集 + 模型的專才代理抽象。</span><span class="lang-en-only">A specialized agent abstraction with its own prompt + tools + model.</span></dd>
+
+      <dt>Principle of Least Privilege (PoLP) <span class="ref">Ch.3, Ch.12</span></dt>
+      <dd><span class="lang-zh-only">僅授予完成任務必要的最小權限。</span><span class="lang-en-only">Grant only the minimum permissions needed.</span></dd>
+
+      <dt>Prompt Caching <span class="ref">Ch.13</span></dt>
+      <dd><span class="lang-zh-only">系統提示與大段參考內容快取於 LLM 端,後續輪只算差異。</span><span class="lang-en-only">Cache system prompt and large refs server-side; later turns pay only the delta.</span></dd>
+
+      <dt>Prompt Injection <span class="ref">Ch.10</span></dt>
+      <dd><span class="lang-zh-only">把指令偽裝成資料注入 LLM,使其違背原本系統提示 (OWASP LLM01)。</span><span class="lang-en-only">Disguising instructions as data to override system prompts (OWASP LLM01).</span></dd>
+
+      <dt>Quantization <span class="ref">Ch.13</span></dt>
+      <dd><span class="lang-zh-only">把高精度權重壓成低位元,大幅縮小模型體積。</span><span class="lang-en-only">Compress high-precision weights to low-bit; shrinks size drastically.</span></dd>
+
+      <dt>RAG (Retrieval-Augmented Generation) <span class="ref">Ch.4</span></dt>
+      <dd><span class="lang-zh-only">推理前從外部知識庫檢索並塞進 prompt 的技術。</span><span class="lang-en-only">Pre-prompt retrieval from an external store before inference.</span></dd>
+
+      <dt>RBAC / ABAC / ReBAC <span class="ref">Ch.12</span></dt>
+      <dd><span class="lang-zh-only">三種企業級存取控制模型。</span><span class="lang-en-only">Three enterprise access-control models.</span></dd>
+
+      <dt>RRULE (RFC 5545) <span class="ref">Ch.8</span></dt>
+      <dd><span class="lang-zh-only">iCalendar 的循環事件規則語言。</span><span class="lang-en-only">iCalendar's recurrence-rule language.</span></dd>
+
+      <dt>SemVer <span class="ref">Ch.16</span></dt>
+      <dd><span class="lang-zh-only">MAJOR.MINOR.PATCH 版本號規約;breaking 必須 major bump。</span><span class="lang-en-only">MAJOR.MINOR.PATCH versioning; breaking changes require a major bump.</span></dd>
+
+      <dt>seccomp / Capabilities <span class="ref">Ch.11</span></dt>
+      <dd><span class="lang-zh-only">系統呼叫與權限切片的核心隔離原語。</span><span class="lang-en-only">Kernel primitives for syscall filtering and capability slicing.</span></dd>
+
+      <dt>STRIDE <span class="ref">Ch.10</span></dt>
+      <dd><span class="lang-zh-only">微軟推廣的威脅分類:Spoofing / Tampering / Repudiation / Info disclosure / DoS / Elevation。</span><span class="lang-en-only">Microsoft's threat taxonomy: Spoofing / Tampering / Repudiation / Info disclosure / DoS / Elevation.</span></dd>
+
+      <dt>Source of Truth <span class="ref">Ch.1, Ch.4</span></dt>
+      <dd><span class="lang-zh-only">系統中所有衍生資料的權威來源。</span><span class="lang-en-only">The canonical store from which all derived data is rebuilt.</span></dd>
+
+      <dt>storageState <span class="ref">Ch.5</span></dt>
+      <dd><span class="lang-zh-only">Playwright 把 cookies + localStorage 序列化以還原登入。</span><span class="lang-en-only">Playwright's serialization of cookies + localStorage for restoring logins.</span></dd>
+
+      <dt>Tool Calling / Function Calling <span class="ref">Ch.7</span></dt>
+      <dd><span class="lang-zh-only">LLM 在生成時改為輸出結構化呼叫指令,由應用層執行回灌。</span><span class="lang-en-only">A mode where the LLM emits structured call instructions; the app executes and returns.</span></dd>
+
+      <dt>Vault Pattern <span class="ref">Ch.12</span></dt>
+      <dd><span class="lang-zh-only">把所有 secret 集中存於加密容器,master key 由 OS keychain 保管。</span><span class="lang-en-only">Centralize secrets in an encrypted container; master key in the OS keychain.</span></dd>
+
+      <dt>WebSocket (RFC 6455) <span class="ref">Ch.1</span></dt>
+      <dd><span class="lang-zh-only">全雙工長連線協定,適合即時聊天。</span><span class="lang-en-only">Full-duplex long-lived protocol; standard for real-time messaging.</span></dd>
+
+      <dt>3-2-1 Backup Rule <span class="ref">Ch.15</span></dt>
+      <dd><span class="lang-zh-only">3 份備份、2 種媒介、1 份離線異地。</span><span class="lang-en-only">3 copies, 2 media, 1 off-site offline.</span></dd>
+
+    </dl>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+</body>
+</html>

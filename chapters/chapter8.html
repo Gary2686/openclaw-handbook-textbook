@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.8 主動式 Cron 任務 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE III · CHAPTER 8</span>
+    <h1><span class="lang-zh-only">主動式 Cron 任務</span><span class="lang-en-only">Proactive Cron Jobs</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">從「等使用者問」進化到「自己主動行動」:語意化排程、事件觸發、早晨簡報自動化。</span>
+      <span class="lang-en-only">Move from reactive to proactive: natural-language scheduling, event triggers, and automated morning briefings.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">語意化排程</span><span class="lang-en-only">NL scheduling</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">事件觸發</span><span class="lang-en-only">Event triggers</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">每日簡報實作</span><span class="lang-en-only">Daily briefing</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 語意化排程:從 cron 表達式到自然語言</span><span class="lang-en-only">1. Natural-Language Scheduling</span></h2>
+      <div class="lang-zh-only">
+        <p>傳統 Unix <code>cron</code> 用「分 時 日 月 星期」五格表達:</p>
+        <div class="code-block">0 8 * * 1-5  /usr/local/bin/morning_brief.sh</div>
+        <p>對工程師熟悉但對使用者極不友善。<strong>語意化排程 (semantic scheduling)</strong> 讓你用日常語言下單,例如「每個工作日早上 8 點」、「下次月圓時」、「會議結束 15 分鐘後」。</p>
+        <p>實作分三層:</p>
+        <ol>
+          <li><strong>NL → 結構化規則</strong>:用 LLM 把「每個工作日早上 8 點」翻成 <code>{ rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=8' }</code>。RRULE 是 RFC 5545 的事件循環標準,Google Calendar、iCal 都採用。</li>
+          <li><strong>規則 → 下次觸發時間</strong>:用 <code>rrule.js</code> 算出下一筆觸發時間戳。</li>
+          <li><strong>排程器引擎</strong>:常駐的「最小堆」(Min-Heap) 把所有任務以下次觸發時間排序;最近一筆到時就 fire。Node 生態用 <code>node-schedule</code> 或 <code>bree</code>。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Classic Unix <code>cron</code> uses a 5-column "min hour day month weekday" syntax:</p>
+        <div class="code-block">0 8 * * 1-5  /usr/local/bin/morning_brief.sh</div>
+        <p>Friendly to engineers, brutal to users. <strong>Semantic scheduling</strong> lets the user say "every weekday at 8 am," "next full moon," "15 min after the meeting ends."</p>
+        <p>The pipeline has three layers:</p>
+        <ol>
+          <li><strong>NL → structured rule</strong>: an LLM parses "every weekday at 8 am" into <code>{ rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=8' }</code>. RRULE is RFC 5545's recurrence standard — Google Calendar and iCal both use it.</li>
+          <li><strong>Rule → next-fire timestamp</strong>: <code>rrule.js</code> computes the next trigger.</li>
+          <li><strong>Scheduler engine</strong>: a long-running <strong>min-heap</strong> sorts tasks by next-fire time; whichever's soonest fires next. Node ecosystem: <code>node-schedule</code> or <code>bree</code>.</li>
+        </ol>
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">⏰ 一張按時間排序的「到期日」便利貼牆</span><span class="lang-en-only">⏰ A wall of sticky notes sorted by due-time</span></h4>
+        <p>
+          <span class="lang-zh-only">想像你的代理人面前有一面牆,每張便利貼寫著「明早 8:00 寄早報」、「週五下午 3 點檢查週報」… 並依時間從近到遠排序。它每秒看一眼最近的那張 — 時間到了就撕下來執行,做完把下次的便利貼補上去。這就是 cron 引擎本質上的工作。</span>
+          <span class="lang-en-only">Picture a wall of sticky notes in front of the agent — "Send brief tomorrow 8am," "Check Friday 3pm weekly report," sorted near-to-far. Every second it glances at the top one; when its time arrives, tear it down, execute, then post the next occurrence. That's a cron engine in essence.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 事件觸發 (Event-Driven)</span><span class="lang-en-only">2. Event-Driven Triggers</span></h2>
+      <div class="lang-zh-only">
+        <p>不是所有自動化都「依時間」。很多更有用的觸發來自「外界發生了某事」:</p>
+        <ul>
+          <li><strong>Webhook 進來</strong>:GitHub 有新 PR、Stripe 有新付款。</li>
+          <li><strong>檔案系統變化</strong>:<code>~/Downloads</code> 多了新 PDF,自動分析並歸檔。</li>
+          <li><strong>Email 到達</strong>:IMAP IDLE 推送新信。</li>
+          <li><strong>系統事件</strong>:Mac 連上特定 Wi-Fi、電池低於 20%。</li>
+        </ul>
+        <p>事件觸發比 cron 更貼合「人類意圖」。一個常見的設計範式:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Not every automation runs "on a schedule." Many of the more useful triggers come from "something happened":</p>
+        <ul>
+          <li><strong>Webhook arrived</strong> — new GitHub PR, new Stripe payment.</li>
+          <li><strong>Filesystem change</strong> — a new PDF in <code>~/Downloads</code> → auto-analyze and file.</li>
+          <li><strong>New email</strong> — IMAP IDLE pushes notifications.</li>
+          <li><strong>System event</strong> — Mac joins a specific Wi-Fi, battery drops below 20%.</li>
+        </ul>
+        <p>Event triggers map better to human intent than cron. A common design pattern:</p>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">事件來源</span><span class="lang-en-only">Event source</span></th>
+            <th><span class="lang-zh-only">監聽機制</span><span class="lang-en-only">Listener</span></th>
+            <th><span class="lang-zh-only">典型反應</span><span class="lang-en-only">Typical reaction</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>GitHub webhook</td>
+            <td><code>POST /webhook/github</code></td>
+            <td><span class="lang-zh-only">建立 PR 摘要、Slack 通知</span><span class="lang-en-only">Summarize PR, notify Slack</span></td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">檔案系統</span><span class="lang-en-only">Filesystem</span></td>
+            <td><code>fs.watch</code> / <code>fswatch</code></td>
+            <td><span class="lang-zh-only">分類、抽摘要、歸檔</span><span class="lang-en-only">Classify, summarize, archive</span></td>
+          </tr>
+          <tr>
+            <td>IMAP</td>
+            <td>IMAP IDLE</td>
+            <td><span class="lang-zh-only">起草回信、加標籤</span><span class="lang-en-only">Draft reply, label</span></td>
+          </tr>
+          <tr>
+            <td>macOS Shortcut</td>
+            <td><span class="lang-zh-only">CLI shortcut → daemon</span><span class="lang-en-only">CLI shortcut → daemon</span></td>
+            <td><span class="lang-zh-only">語音、Spotlight 啟動</span><span class="lang-en-only">Voice / Spotlight trigger</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ Webhook 端點必須驗證簽章</span><span class="lang-en-only">⚠ Webhook endpoints must verify signatures</span></span>
+        <p>
+          <span class="lang-zh-only">GitHub、Stripe、Slack 都會在 webhook 請求標頭加上 HMAC 簽章。如果你的端點不驗證,任何人都能把假訊息丟給你,觸發任意自動化。標準作法是用平台給的 secret 重算 HMAC-SHA256,和 header 對比相等才接受。</span>
+          <span class="lang-en-only">GitHub, Stripe, Slack include HMAC signatures in webhook headers. If you don't verify, anyone can POST fake events and trigger automations. Standard practice: recompute HMAC-SHA256 with the platform's shared secret and compare against the header before processing.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 每日簡報 (Daily Briefing) 實作</span><span class="lang-en-only">3. Building the Daily Briefing</span></h2>
+      <div class="lang-zh-only">
+        <p>把語意排程、事件觸發、其他章學的技能組合起來,我們可以做出「每天早上 8 點推送個人化簡報」。流程:</p>
+        <ol>
+          <li>排程引擎到 8:00 — 觸發 <code>morning_brief</code> 任務。</li>
+          <li>呼叫多個 skill 並行抓資料:
+            <ul>
+              <li><code>calendar.list_today()</code> — 今日行程</li>
+              <li><code>weather.get(city)</code> — 天氣預報</li>
+              <li><code>email.unread_count()</code> — 未讀信數量</li>
+              <li><code>todo.list_due_today()</code> — 今日待辦</li>
+            </ul>
+          </li>
+          <li>把結構化結果丟給 LLM,讓它寫成 150 字以內的 Markdown。</li>
+          <li>透過閘道推到 Telegram。</li>
+          <li>同時寫進 <code>~/.clawd/briefings/YYYY-MM-DD.md</code>(Source of Truth)。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Combining scheduling, event triggers, and skills from other chapters yields an "8 am personalized briefing." Flow:</p>
+        <ol>
+          <li>Scheduler reaches 8:00 — fires <code>morning_brief</code>.</li>
+          <li>Multiple skills run in parallel:
+            <ul>
+              <li><code>calendar.list_today()</code></li>
+              <li><code>weather.get(city)</code></li>
+              <li><code>email.unread_count()</code></li>
+              <li><code>todo.list_due_today()</code></li>
+            </ul>
+          </li>
+          <li>Structured outputs go to the LLM, which composes a ≤150-word Markdown.</li>
+          <li>The gateway pushes the result to Telegram.</li>
+          <li>Same result also persisted to <code>~/.clawd/briefings/YYYY-MM-DD.md</code> (source of truth).</li>
+        </ol>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// orchestration pseudo-code</span>
+<span class="c-key">async function</span> <span class="c-func">morningBrief</span>() {
+  <span class="c-key">const</span> [cal, wx, mail, todo] = <span class="c-key">await</span> Promise.<span class="c-func">all</span>([
+    skills.calendar.<span class="c-func">listToday</span>(),
+    skills.weather.<span class="c-func">get</span>(user.city),
+    skills.email.<span class="c-func">unreadCount</span>(),
+    skills.todo.<span class="c-func">listDueToday</span>()
+  ]);
+  <span class="c-key">const</span> md = <span class="c-key">await</span> llm.<span class="c-func">complete</span>({
+    system: <span class="c-string">'Write a ≤150-word personal morning briefing in Markdown.'</span>,
+    data: { cal, wx, mail, todo }
+  });
+  <span class="c-key">await</span> fs.<span class="c-func">writeFile</span>(<span class="c-string">`~/.clawd/briefings/${today}.md`</span>, md);
+  <span class="c-key">await</span> gateway.<span class="c-func">push</span>(<span class="c-string">'telegram'</span>, user.id, md);
+}
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">設計觀念</span><span class="lang-en-only">Design idea</span></span>
+        <h4><span class="lang-zh-only">🎼 編排 (Orchestration) vs 自由發揮</span><span class="lang-en-only">🎼 Orchestration vs free-form</span></h4>
+        <p>
+          <span class="lang-zh-only">早報這類「結構固定」的任務,讓你的程式碼直接編排(orchestrate)skill 呼叫,而不要讓 LLM 自己決定。原因:每天早上 8 點你都要這四個資料來源,讓 LLM「自由選工具」只會增加幻覺與不一致性。<strong>結構固定 → 程式碼編排;探索式對話 → LLM 自由決策。</strong></span>
+          <span class="lang-en-only">For fixed-structure tasks like a morning briefing, let your code orchestrate skill calls — don't let the LLM choose. Reason: you always need those four sources at 8 am; "free tool choice" only adds hallucination and inconsistency. <strong>Fixed structure → code orchestrates; exploratory chat → LLM decides.</strong></span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">RRULE (RFC 5545)</span>:
+        <span class="lang-zh-only">iCal 標準的循環事件規則描述語言,廣為 Google Calendar / Apple Calendar 採用。</span>
+        <span class="lang-en-only">The iCal-standard recurrence rule language, used by Google Calendar and Apple Calendar.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Min-Heap Scheduler</span>:
+        <span class="lang-zh-only">用最小堆排序任務,下次觸發最早者永遠在頂端。</span>
+        <span class="lang-en-only">A scheduler keeping tasks in a min-heap so the next-to-fire is always on top.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">IMAP IDLE</span>:
+        <span class="lang-zh-only">IMAP 協定的長連線通知模式,有新信時伺服器立即推送。</span>
+        <span class="lang-en-only">IMAP's long-poll notification mode; the server pushes immediately on new mail.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">HMAC Signature</span>:
+        <span class="lang-zh-only">用共享密鑰算的訊息驗證碼,證明 webhook 真的來自宣稱的平台。</span>
+        <span class="lang-en-only">A message-authentication code keyed by a shared secret, proving the webhook genuinely came from the claimed platform.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter8" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter8-quiz.js"></script>
+</body>
+</html>

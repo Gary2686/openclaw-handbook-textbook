@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.4 記憶系統 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE II · CHAPTER 4</span>
+    <h1><span class="lang-zh-only">記憶系統</span><span class="lang-en-only">The Memory System</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">LLM 沒有記憶 — 它每次推理都是「空白心智」。要讓代理人「記得你」,你必須在外面建一個記憶系統。本章解析三層記憶:Markdown 永續、向量 RAG、上下文視窗。</span>
+      <span class="lang-en-only">LLMs have no memory — every inference is a blank-slate call. To make your agent "remember you," you must build memory outside the model. This chapter dissects three layers: Markdown persistence, vector RAG, and context-window management.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">為什麼 LLM 沒有記憶?</span><span class="lang-en-only">Why no memory?</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">三層記憶架構</span><span class="lang-en-only">Three-layer memory</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">向量嵌入與 RAG</span><span class="lang-en-only">Vector embeddings & RAG</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">上下文視窗管理</span><span class="lang-en-only">Context window management</span></a></li>
+      <li><a href="#sec5"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 為什麼 LLM 沒有記憶?</span><span class="lang-en-only">1. Why doesn't an LLM remember?</span></h2>
+      <div class="lang-zh-only">
+        <p>這是初學者最常見的誤解。LLM (例如 Claude、GPT) 在<strong>架構上是「無狀態函數」</strong>:給它一段 tokens 序列,它輸出下一個 token 的機率分佈。沒有「記憶」這個運算單元。</p>
+        <p>看起來像是有記憶,是因為應用程式把<strong>對話歷史一字不漏地塞回 prompt</strong>。換句話說,你每一輪對話,「過去的記憶」都是被當作新訊息送進去的。一旦你關掉視窗,什麼都不留。</p>
+        <p>這帶來三個工程後果:</p>
+        <ol>
+          <li><strong>記憶必須由你的代理人外部維護</strong>:不是 LLM 的責任。</li>
+          <li><strong>上下文視窗有上限</strong>:全部歷史不可能無限往回塞,需要壓縮或檢索。</li>
+          <li><strong>記憶儲存方式直接決定隱私邊界</strong>:存哪裡 = 誰可能看到。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>This is the most common beginner misunderstanding. An LLM (Claude, GPT, …) is architecturally a <strong>stateless function</strong>: feed it a token sequence, get a probability distribution over the next token. There is no "memory" computational unit.</p>
+        <p>The illusion of memory comes from the application <strong>replaying the full chat history into every prompt</strong>. Each turn, the "past" is sent in as fresh input. Close the window and it's gone.</p>
+        <p>Three engineering consequences:</p>
+        <ol>
+          <li><strong>Memory must live outside the LLM</strong>, in your agent code.</li>
+          <li><strong>Context windows have hard limits</strong>; you can't keep stuffing infinite history — you must compress or retrieve.</li>
+          <li><strong>Where you store memory directly defines the privacy boundary</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🐠 「失憶魚」每三秒重置</span><span class="lang-en-only">🐠 The 3-second goldfish</span></h4>
+        <p>
+          <span class="lang-zh-only">把 LLM 想成一隻失憶魚:每次你跟牠講話,牠就只記得「現在這個 prompt 裡的字」。要牠「記得」昨天聊了什麼,你得在每次跟牠講話前,先念一遍昨天的對話內容當提示。記憶系統的工作,就是<strong>挑出最該念給牠聽的那段過去</strong>。</span>
+          <span class="lang-en-only">Picture the LLM as a goldfish with 3-second memory. When you talk, it only knows the words in the current prompt. To make it "remember" yesterday, you must recite yesterday's chat before today's question. The memory system's job is to <strong>pick which slice of the past to recite</strong>.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 三層記憶架構</span><span class="lang-en-only">2. Three-Layer Memory Architecture</span></h2>
+      <div class="lang-zh-only">
+        <p>OpenClaw 採用業界標準的「分層記憶」模型,把資料按「重要性 × 存取頻率」分到三層:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>OpenClaw uses the industry-standard "tiered memory" model, splitting data by importance × access frequency:</p>
+      </div>
+
+      <div class="layers-stack">
+        <div class="layer-row layer-app">
+          <span class="layer-name"><span class="lang-zh-only">即時上下文</span><span class="lang-en-only">Working context</span></span>
+          <p><span class="lang-zh-only">送進 LLM 的當前 prompt:最近 N 輪對話 + 取回的相關片段 + 系統指令。容量受模型限制(典型 200k tokens)。</span><span class="lang-en-only">The current prompt sent to the LLM: last N turns + retrieved snippets + system instructions. Capped by the model (typically 200k tokens).</span></p>
+        </div>
+        <div class="layer-row layer-skill">
+          <span class="layer-name"><span class="lang-zh-only">向量索引 (RAG)</span><span class="lang-en-only">Vector index (RAG)</span></span>
+          <p><span class="lang-zh-only">過去所有對話與筆記的「語意指紋」。當你問問題時,先從這裡撈出最相關的 5–10 段,再丟給 LLM。</span><span class="lang-en-only">A semantic fingerprint over all past conversations and notes. On each query, the top 5–10 relevant chunks are retrieved and prepended to the LLM call.</span></p>
+        </div>
+        <div class="layer-row layer-tool">
+          <span class="layer-name"><span class="lang-zh-only">Markdown 永續</span><span class="lang-en-only">Markdown persistence</span></span>
+          <p><span class="lang-zh-only">每個 session 完整存成純文字 .md 檔。可以 grep、可以 git diff、可以離線回顧。是唯一的「真實來源」(Source of Truth)。</span><span class="lang-en-only">Every session as a plain-text .md file. greppable, git-diffable, offline-readable — the single source of truth.</span></p>
+        </div>
+      </div>
+
+      <div class="concept-card">
+        <span class="concept-term"><span class="lang-zh-only">為何選 Markdown?</span><span class="lang-en-only">Why Markdown?</span></span><br>
+        <span class="lang-zh-only">Markdown 是<strong>人類可讀、機器可讀、20 年後還可讀</strong>的格式。專屬資料庫格式(SQLite、Parquet)雖然查詢快,但 10 年後可能版本不相容。Markdown 即使 Clawd 倒了,你也能用文字編輯器繼續看。這呼應第 1 章 Local-First 的「長期可用 (Longevity)」原則。</span>
+          <span class="lang-en-only">Markdown is <strong>human-readable, machine-readable, and still readable in 20 years</strong>. Proprietary formats (SQLite, Parquet) query faster but may suffer version skew a decade later. With Markdown, even if Clawd folds you can still read everything in any text editor — matching Chapter 1's "Longevity" Local-First ideal.</span>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 向量嵌入與本地 RAG</span><span class="lang-en-only">3. Vector Embeddings & Local RAG</span></h2>
+      <div class="lang-zh-only">
+        <p><strong>RAG (Retrieval-Augmented Generation)</strong> 是 2020 年由 Facebook AI 在 NeurIPS 提出的方法,核心想法是:不要試圖讓 LLM 把所有知識「背下來」,而是<strong>每次推理前,從外部知識庫檢索相關片段,塞進 prompt</strong>。</p>
+        <p>RAG 的標準三步:</p>
+        <ol>
+          <li><strong>Embed</strong>:用嵌入模型 (如 <code>all-MiniLM-L6-v2</code>、<code>nomic-embed-text</code>) 把文字轉成 384 ~ 1536 維的向量。</li>
+          <li><strong>Index</strong>:向量寫入向量資料庫(本地常用 <code>Chroma</code>、<code>sqlite-vss</code>、<code>LanceDB</code>),維護一個「相似度可查」的索引。</li>
+          <li><strong>Retrieve</strong>:使用者問題也轉成向量,在索引裡用「餘弦相似度」找出最近的 k 筆。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p><strong>RAG (Retrieval-Augmented Generation)</strong> was introduced by Facebook AI at NeurIPS 2020. The core idea: don't make the LLM memorize all knowledge — instead, <strong>retrieve relevant snippets from an external store and prepend them to the prompt</strong> at inference time.</p>
+        <p>The canonical three steps:</p>
+        <ol>
+          <li><strong>Embed</strong> — an embedding model (<code>all-MiniLM-L6-v2</code>, <code>nomic-embed-text</code>) maps text to a 384–1536-dim vector.</li>
+          <li><strong>Index</strong> — vectors land in a vector store (locally: <code>Chroma</code>, <code>sqlite-vss</code>, <code>LanceDB</code>) that supports nearest-neighbor lookup.</li>
+          <li><strong>Retrieve</strong> — the user's question is embedded too; cosine similarity finds the top-k chunks.</li>
+        </ol>
+      </div>
+
+      <div class="arch-diagram">
+        <h4 style="margin-top:0">
+          <span class="lang-zh-only">🧭 RAG 流程</span>
+          <span class="lang-en-only">🧭 RAG flow</span>
+        </h4>
+        <div class="arch-flow">
+          <div class="arch-node"><span class="arch-icon">❓</span>
+            <span class="lang-zh-only">使用者問題</span><span class="lang-en-only">User question</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#10b981;background:#ecfdf5"><span class="arch-icon">📐</span>
+            <span class="lang-zh-only">嵌入向量</span><span class="lang-en-only">Embed</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#f59e0b;background:#fffbeb"><span class="arch-icon">🔍</span>
+            <span class="lang-zh-only">向量檢索 Top-k</span><span class="lang-en-only">Top-k retrieve</span>
+          </div>
+        </div>
+        <div class="arch-flow" style="margin-top:0.5rem">
+          <div></div>
+          <div></div>
+          <div></div>
+          <div class="arch-arrow">↓</div>
+          <div class="arch-node" style="border-color:#ec4899;background:#fdf2f8"><span class="arch-icon">📝</span>
+            <span class="lang-zh-only">Prompt 組合</span><span class="lang-en-only">Prompt build</span>
+          </div>
+        </div>
+        <div class="arch-flow" style="margin-top:0.5rem">
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div class="arch-node" style="border-color:#3b82f6;background:#eff6ff"><span class="arch-icon">🧠</span>
+            <span class="lang-zh-only">LLM 推理</span><span class="lang-en-only">LLM inference</span>
+          </div>
+        </div>
+      </div>
+
+      <h3><span class="lang-zh-only">為什麼是「餘弦相似度」?</span><span class="lang-en-only">Why cosine similarity?</span></h3>
+      <div class="lang-zh-only">
+        <p>嵌入向量的「方向」捕捉語意,「長度」捕捉強度。比較兩個句子的<em>意思有多接近</em>,我們只在乎方向。餘弦相似度公式:</p>
+        <div class="code-block">cosine(A, B) = (A · B) / (‖A‖ × ‖B‖)</div>
+        <p>值域 [-1, 1]:1 表示完全同向(同義),0 表示無關,-1 表示反義。實務上閾值通常設在 0.7 以上才視為「足夠相關」。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Embedding vectors encode <em>direction</em> for meaning and <em>magnitude</em> for intensity. To compare how similar two sentences mean, we only care about direction. Cosine similarity:</p>
+        <div class="code-block">cosine(A, B) = (A · B) / (‖A‖ × ‖B‖)</div>
+        <p>Range [-1, 1]: 1 = same direction (synonyms), 0 = unrelated, -1 = opposite. Practical thresholds are usually ≥ 0.7 to count as "relevant enough."</p>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">本地 RAG 的隱私價值</span><span class="lang-en-only">Privacy value of local RAG</span></span>
+        <h4><span class="lang-zh-only">🔒 嵌入也算敏感資料</span><span class="lang-en-only">🔒 Embeddings are sensitive too</span></h4>
+        <p>
+          <span class="lang-zh-only">研究 (Carlini et al., 2023) 已證明,從嵌入向量「可以反推回」相當部分的原文。這代表把嵌入交給第三方 API (例如 OpenAI 的 ada-002) 等於把原文交出去。<strong>本地嵌入模型 (透過 Ollama 或 sentence-transformers) 才能真正讓 RAG 走 Local-First。</strong></span>
+          <span class="lang-en-only">Carlini et al. (2023) showed substantial portions of original text can be <em>inverted</em> from embeddings. Sending embeddings to a third-party API (e.g. OpenAI's ada-002) effectively sends the source text too. <strong>Only a local embedding model (via Ollama or sentence-transformers) makes RAG truly local-first.</strong></span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 上下文視窗管理</span><span class="lang-en-only">4. Context Window Management</span></h2>
+      <div class="lang-zh-only">
+        <p>就算模型號稱 200k tokens,你也<strong>不該每次都塞滿</strong>。三個原因:</p>
+        <ol>
+          <li><strong>成本</strong>:輸入 token 線性收費。每塞滿一次 200k context = 多花錢。</li>
+          <li><strong>「Lost in the Middle」效應</strong>:Liu et al. (2023) 證明,LLM 對長 prompt 中段的訊息<strong>記憶力顯著下降</strong>,U 型曲線。塞太多反而會「淹沒」關鍵資訊。</li>
+          <li><strong>延遲</strong>:長 prompt 推理時間長,聊天體驗變差。</li>
+        </ol>
+        <p>三種標準壓縮策略:</p>
+        <ul>
+          <li><strong>滾動視窗 (Sliding Window)</strong>:只保留最近 N 輪。簡單但會「失憶」。</li>
+          <li><strong>摘要式壓縮 (Summary)</strong>:每隔 M 輪,叫 LLM 把舊歷史壓成短摘要,新摘要進入 prompt。</li>
+          <li><strong>檢索式 (RAG)</strong>:不保留長歷史,問問題時才動態撈回相關片段。本書推薦的主力策略。</li>
+        </ul>
+      </div>
+      <div class="lang-en-only">
+        <p>Even with a 200k-token model, you <strong>shouldn't keep filling it</strong>. Three reasons:</p>
+        <ol>
+          <li><strong>Cost</strong> — input tokens are billed linearly. Filling 200k every turn = paying for 200k every turn.</li>
+          <li><strong>"Lost in the Middle"</strong> — Liu et al. (2023) showed LLMs recall middle-of-prompt content <strong>significantly worse</strong> than start/end (a U-shape). Overstuffing buries the signal.</li>
+          <li><strong>Latency</strong> — long prompts slow inference and degrade chat UX.</li>
+        </ol>
+        <p>Three standard compression strategies:</p>
+        <ul>
+          <li><strong>Sliding window</strong>: keep only the last N turns. Simple but forgets.</li>
+          <li><strong>Summary</strong>: every M turns, ask the LLM to compress old history into a short summary; the summary takes its place.</li>
+          <li><strong>Retrieval (RAG)</strong>: don't keep long history at all; fetch relevant chunks on demand. The book's recommended default.</li>
+        </ul>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">策略</span><span class="lang-en-only">Strategy</span></th>
+            <th><span class="lang-zh-only">優勢</span><span class="lang-en-only">Pros</span></th>
+            <th><span class="lang-zh-only">代價</span><span class="lang-en-only">Cons</span></th>
+            <th><span class="lang-zh-only">適用</span><span class="lang-en-only">Use case</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="lang-zh-only">滾動視窗</span><span class="lang-en-only">Sliding window</span></td>
+            <td><span class="lang-zh-only">實作最簡單</span><span class="lang-en-only">Simplest</span></td>
+            <td><span class="lang-zh-only">超出視窗就遺忘</span><span class="lang-en-only">Forgets beyond window</span></td>
+            <td><span class="lang-zh-only">短任務對話</span><span class="lang-en-only">Short tasks</span></td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">摘要壓縮</span><span class="lang-en-only">Summary</span></td>
+            <td><span class="lang-zh-only">保留長期脈絡</span><span class="lang-en-only">Preserves long-term gist</span></td>
+            <td><span class="lang-zh-only">每次壓縮花 LLM 成本</span><span class="lang-en-only">Costs an LLM call</span></td>
+            <td><span class="lang-zh-only">連續主題對話</span><span class="lang-en-only">Continuous threads</span></td>
+          </tr>
+          <tr>
+            <td>RAG</td>
+            <td><span class="lang-zh-only">隨需取回,擴展性好</span><span class="lang-en-only">On-demand, scalable</span></td>
+            <td><span class="lang-zh-only">需要向量索引</span><span class="lang-en-only">Needs vector index</span></td>
+            <td><span class="lang-zh-only">長期記憶代理人</span><span class="lang-en-only">Long-term agents</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">RAG (Retrieval-Augmented Generation)</span>:
+        <span class="lang-zh-only">推理前從外部知識庫檢索相關片段並塞進 prompt 的技術。</span>
+        <span class="lang-en-only">Pre-prompt retrieval of relevant chunks from an external store before LLM inference.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Embedding</span>:
+        <span class="lang-zh-only">把文字映射到高維向量空間的表示方式,語意相近的文字向量方向接近。</span>
+        <span class="lang-en-only">A mapping from text to a high-dim vector where semantic neighbors are close in direction.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Cosine Similarity</span>:
+        <span class="lang-zh-only">兩向量夾角的餘弦值,用來量化語意相似度。</span>
+        <span class="lang-en-only">Cosine of the angle between two vectors; quantifies semantic similarity.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Lost in the Middle</span>:
+        <span class="lang-zh-only">LLM 對長 prompt 中段資訊回憶率下降的 U 型現象 (Liu et al., 2023)。</span>
+        <span class="lang-en-only">LLMs recall middle-of-prompt content worse than the start/end (Liu et al., 2023).</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Source of Truth</span>:
+        <span class="lang-zh-only">系統中所有衍生資料(索引、摘要)的權威來源 — 在 OpenClaw 是 Markdown 檔。</span>
+        <span class="lang-en-only">The canonical store from which all derived data (indices, summaries) is rebuilt — in OpenClaw, the Markdown files.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter4" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter4-quiz.js"></script>
+</body>
+</html>

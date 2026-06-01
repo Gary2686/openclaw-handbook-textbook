@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.14 多代理工作流 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE V · CHAPTER 14</span>
+    <h1><span class="lang-zh-only">多代理工作流</span><span class="lang-en-only">Multi-Agent Workflows</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">把一個「通才代理人」拆成多個「專才」並協作:Specialized Personas、交接協定、團隊閘道部署。</span>
+      <span class="lang-en-only">Split a generalist agent into collaborating specialists: specialized personas, handoff protocols, team gateway deployment.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">為什麼要多代理?</span><span class="lang-en-only">Why multi-agent?</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">專才人格</span><span class="lang-en-only">Specialized personas</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">交接協定</span><span class="lang-en-only">Handoff protocols</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">團隊閘道</span><span class="lang-en-only">Team gateway</span></a></li>
+      <li><a href="#sec5"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 為什麼要多代理?</span><span class="lang-en-only">1. Why Multi-Agent?</span></h2>
+      <div class="lang-zh-only">
+        <p>單一通才代理的痛點:</p>
+        <ul>
+          <li>系統提示越塞越長,涵蓋所有任務的指引。</li>
+          <li>tool list 變大,LLM 抉擇成本上升。</li>
+          <li>不同任務需要不同「語氣」(coding 嚴謹、writing 流暢、research 客觀),很難在同一個人格內平衡。</li>
+        </ul>
+        <p>多代理 (Multi-Agent) 框架的核心想法:把單一通才拆成多個<strong>專才人格 (Persona)</strong>,每個有專屬系統提示與工具集。協調者 (Orchestrator) 收到請求後派發給合適的專才。</p>
+
+        <p>研究上,Anthropic 的「<em>Building Effective Agents</em>」(2024) 把多代理模式分為五類:</p>
+        <ol>
+          <li><strong>Prompt chaining</strong> — 線性管線。</li>
+          <li><strong>Routing</strong> — 分派到不同子代理。</li>
+          <li><strong>Parallelization</strong> — 並行多份檢核投票。</li>
+          <li><strong>Orchestrator-workers</strong> — 中央指揮 + 工人。</li>
+          <li><strong>Evaluator-optimizer</strong> — 反覆評估與精修。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Pain points of a single generalist:</p>
+        <ul>
+          <li>The system prompt balloons covering every task.</li>
+          <li>The tool list grows; LLM choice cost rises.</li>
+          <li>Different tasks need different tones (coding rigorous, writing fluid, research neutral) — hard to balance in one persona.</li>
+        </ul>
+        <p>Multi-agent splits the generalist into <strong>specialized personas</strong>, each with its own system prompt and toolset. An orchestrator routes requests.</p>
+
+        <p>Anthropic's 2024 essay "<em>Building Effective Agents</em>" groups patterns into five:</p>
+        <ol>
+          <li><strong>Prompt chaining</strong> — linear pipeline.</li>
+          <li><strong>Routing</strong> — dispatch to sub-agents.</li>
+          <li><strong>Parallelization</strong> — multiple parallel checks/votes.</li>
+          <li><strong>Orchestrator-workers</strong> — central planner + workers.</li>
+          <li><strong>Evaluator-optimizer</strong> — iterate review-and-refine.</li>
+        </ol>
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🏥 全科醫師 vs 醫療團隊</span><span class="lang-en-only">🏥 GP vs medical team</span></h4>
+        <p>
+          <span class="lang-zh-only">小診所有一個全科醫師,什麼都懂一點。大醫院則拆出心臟科、神經科、急診… 由分診台先評估再轉診。多代理就是後者:你的代理人從「全科」進化成「醫療團隊」+「分診台 (orchestrator)」,每位專家用自己最熟的工具,品質與效率都會跳一階。</span>
+          <span class="lang-en-only">A small clinic has one GP who knows a bit of everything. A big hospital has Cardiology, Neurology, ER — with triage routing patients. Multi-agent is the latter: your agent evolves from GP to a team plus triage; specialists wield their own tools; quality and throughput jump.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 專才人格 (Specialized Personas)</span><span class="lang-zh-only"></span><span class="lang-en-only">2. Specialized Personas</span></h2>
+      <div class="lang-zh-only">
+        <p>每個 persona 是一份獨立的系統提示 + 工具集。常見家用配置:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Each persona is its own system prompt + toolset. Common home configuration:</p>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th><span class="lang-zh-only">擅長</span><span class="lang-en-only">Strength</span></th>
+            <th><span class="lang-zh-only">工具</span><span class="lang-en-only">Tools</span></th>
+            <th><span class="lang-zh-only">推薦模型</span><span class="lang-en-only">Model</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Coder</strong></td>
+            <td><span class="lang-zh-only">寫程式、Debug、PR review</span><span class="lang-en-only">Coding, debugging, PR review</span></td>
+            <td>file, git, run_test</td>
+            <td>Sonnet / Opus</td>
+          </tr>
+          <tr>
+            <td><strong>Writer</strong></td>
+            <td><span class="lang-zh-only">文案、信件、長文寫作</span><span class="lang-en-only">Copy, email, long-form</span></td>
+            <td>web, calendar, email_draft</td>
+            <td>Sonnet</td>
+          </tr>
+          <tr>
+            <td><strong>Researcher</strong></td>
+            <td><span class="lang-zh-only">背景調查、引用整理</span><span class="lang-en-only">Background research, citations</span></td>
+            <td>web, RAG, pdf_read</td>
+            <td>Sonnet + tool calling</td>
+          </tr>
+          <tr>
+            <td><strong>Personal Assistant</strong></td>
+            <td><span class="lang-zh-only">行程、提醒、家務</span><span class="lang-en-only">Calendar, reminders, chores</span></td>
+            <td>calendar, todo, smart_home</td>
+            <td>Haiku</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">設計觀念</span><span class="lang-en-only">Design idea</span></span>
+        <h4><span class="lang-zh-only">📜 Persona ≠ 角色扮演</span><span class="lang-en-only">📜 Persona is not role-play</span></h4>
+        <p>
+          <span class="lang-zh-only">Persona 是<strong>工程抽象</strong>(系統提示 + 工具集 + 模型),不是 LLM 的 cosplay。把「Coder」設成「友善但嚴謹」的工程腳本,而非「你是 Linus Torvalds」。後者容易引入不必要的偏見與不穩定。</span>
+          <span class="lang-en-only">A persona is an <strong>engineering abstraction</strong> (system prompt + tools + model), not LLM cosplay. Build "Coder" as a friendly-but-rigorous engineering script, not "you are Linus Torvalds." The latter introduces bias and instability.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 交接協定 (Handoff Protocols)</span><span class="lang-en-only">3. Handoff Protocols</span></h2>
+      <div class="lang-zh-only">
+        <p>「Researcher 收集完資料,要交給 Writer 寫成報告」— 這個動作的中間需要傳什麼?三件事:</p>
+        <ol>
+          <li><strong>結構化任務描述</strong>:不要傳「請寫一篇報告」這種模糊指令。要傳 <code>{ topic, audience, tone, length, deadline }</code>。</li>
+          <li><strong>結構化資料</strong>:已收集的事實、引用、URL。每筆都帶 source。</li>
+          <li><strong>失敗條件</strong>:Writer 在什麼情況該回拋給 Researcher 補資料?明確列出。</li>
+        </ol>
+        <p>這對應傳統工程的「<strong>契約測試 (Contract Test)</strong>」精神:模組間的介面寫得越清楚,協作越穩定。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>"Researcher gathered facts, hand off to Writer for the report" — what travels between them? Three things:</p>
+        <ol>
+          <li><strong>Structured task spec</strong>: not "please write a report" but <code>{ topic, audience, tone, length, deadline }</code>.</li>
+          <li><strong>Structured data</strong>: collected facts, citations, URLs — each with source.</li>
+          <li><strong>Failure conditions</strong>: under what circumstances should Writer bounce back to Researcher? Spell it out.</li>
+        </ol>
+        <p>This mirrors classical engineering's <strong>Contract Test</strong> ethic: the clearer the interface between modules, the more stable the collaboration.</p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// Handoff payload schema (JSON)</span>
+{
+  <span class="c-key">"from"</span>: <span class="c-string">"Researcher"</span>,
+  <span class="c-key">"to"</span>: <span class="c-string">"Writer"</span>,
+  <span class="c-key">"task"</span>: {
+    <span class="c-key">"topic"</span>: <span class="c-string">"Edge LLM landscape Q1 2026"</span>,
+    <span class="c-key">"audience"</span>: <span class="c-string">"non-technical execs"</span>,
+    <span class="c-key">"tone"</span>: <span class="c-string">"clear, neutral"</span>,
+    <span class="c-key">"length_words"</span>: 800
+  },
+  <span class="c-key">"data"</span>: [
+    { <span class="c-key">"fact"</span>: <span class="c-string">"Apple M4 NPU peaks 38 TOPS"</span>, <span class="c-key">"source"</span>: <span class="c-string">"apple.com 2026-01-12"</span> },
+    { <span class="c-key">"fact"</span>: <span class="c-string">"Llama 3.3 8B beats GPT-3.5 on MMLU"</span>, <span class="c-key">"source"</span>: <span class="c-string">"Meta blog 2026-02-04"</span> }
+  ],
+  <span class="c-key">"bounce_on"</span>: [<span class="c-string">"missing_citation"</span>, <span class="c-string">"contradicting_source"</span>]
+}
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 團隊閘道 (Team Gateway)</span><span class="lang-en-only">4. Team Gateway</span></h2>
+      <div class="lang-zh-only">
+        <p>家用設定,一個 daemon 即可同時掛多個 persona。但若是<strong>工程團隊</strong>(5 – 50 人)想共享一個 OpenClaw,設計需擴張:</p>
+        <ul>
+          <li><strong>中央 gateway</strong> 跑在 VPS,負責所有頻道接入與 persona 排程。</li>
+          <li><strong>每位成員一個 Slack DM 或 Telegram 帳號</strong> 接到中央 gateway。</li>
+          <li><strong>使用者層級的隔離</strong>:每人有自己的 Markdown 倉與向量索引;但<strong>共享的</strong>「團隊知識庫」可由 admin 寫入。</li>
+          <li><strong>速率限制</strong>:單一使用者請求數 / 5 分鐘上限,避免一人吃光 API quota。</li>
+        </ul>
+      </div>
+      <div class="lang-en-only">
+        <p>For home use, one daemon can host multiple personas. For an <strong>engineering team</strong> (5 – 50 people) sharing one OpenClaw, scale up:</p>
+        <ul>
+          <li><strong>Central gateway</strong> on a VPS handles all channels and persona scheduling.</li>
+          <li><strong>Each member's Slack DM or Telegram</strong> pipes into the central gateway.</li>
+          <li><strong>Per-user isolation</strong>: each person owns their Markdown store and vector index; an admin-writable <strong>shared</strong> team knowledge base sits alongside.</li>
+          <li><strong>Rate limit per user</strong>: cap requests per 5 minutes; prevent one user starving the API quota.</li>
+        </ul>
+      </div>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ 多租戶 = 新的隱私邊界</span><span class="lang-en-only">⚠ Multi-tenant = new privacy boundaries</span></span>
+        <p><span class="lang-zh-only">不同成員的對話、檔案、RAG 結果<strong>不能</strong>意外串到別人那邊。技術層用 user_id 隔離不夠,還要在系統提示明確規定「不可外漏其他使用者資料」,並把測試項目納入 CI。</span>
+        <span class="lang-en-only">Conversations, files, and RAG hits for different members <strong>must not</strong> leak across users. Tech-level user_id isolation alone isn't enough — the system prompt must also forbid cross-user disclosure, and you should add cross-tenant leakage tests to CI.</span></p>
+      </div>
+    </section>
+
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Persona</span>:
+        <span class="lang-zh-only">擁有獨立系統提示 + 工具集 + 模型的「專才代理」抽象。</span>
+        <span class="lang-en-only">A specialized agent abstraction with its own system prompt + tools + model.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Orchestrator</span>:
+        <span class="lang-zh-only">把任務分派給合適 persona 並彙整結果的中央調度器。</span>
+        <span class="lang-en-only">A central coordinator that routes tasks to personas and merges results.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Handoff Payload</span>:
+        <span class="lang-zh-only">在 persona 之間傳遞的結構化任務描述 + 資料 + 失敗條件。</span>
+        <span class="lang-en-only">The structured task spec + data + failure conditions passed between personas.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Multi-Tenancy</span>:
+        <span class="lang-zh-only">同一系統同時服務多位使用者,需嚴格資料隔離。</span>
+        <span class="lang-en-only">One system serving many users — demands strict data isolation.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter14" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter14-quiz.js"></script>
+</body>
+</html>

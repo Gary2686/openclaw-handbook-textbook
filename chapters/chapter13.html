@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.13 模型選擇與成本 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE V · CHAPTER 13</span>
+    <h1><span class="lang-zh-only">模型選擇與成本</span><span class="lang-en-only">Model Selection & Cost</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">不是所有問題都需要 Opus 等級的模型。路由器模式、本地 LLM、token 優化 — 三條把月帳單砍掉 80% 的工程路。</span>
+      <span class="lang-en-only">Not every question needs an Opus-tier model. Router mode, local LLMs, and token optimization — three engineering paths that can cut the monthly bill by 80%.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">Router 模式</span><span class="lang-en-only">Router mode</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">本地 LLM (Ollama)</span><span class="lang-en-only">Local LLM (Ollama)</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">Token 優化</span><span class="lang-en-only">Token optimization</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">成本試算器</span><span class="lang-en-only">Cost calculator</span></a></li>
+      <li><a href="#sec5"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. Router 模式:對的工作給對的模型</span><span class="lang-en-only">1. Router Mode: Right Model for the Job</span></h2>
+      <div class="lang-zh-only">
+        <p>2024 年起,主流商用 LLM 廠商都推出「<strong>分級家族</strong>」(model family):</p>
+        <ul>
+          <li><strong>Haiku / Mini / Flash</strong>:便宜、快、能力夠處理分類、抽取、格式化。</li>
+          <li><strong>Sonnet / Standard / Pro</strong>:中等價位,平衡推理與寫作。</li>
+          <li><strong>Opus / Reasoning / Ultra</strong>:最貴最強,留給真的需要長鏈推理的場景。</li>
+        </ul>
+        <p>Router 模式的核心想法:每個請求先用一個<strong>很小的模型</strong>分類「這個任務的複雜度」,再把它路由到適合的模型。Anthropic、OpenAI、LiteLLM 等都提供現成 router 設定。經驗:同樣的家用代理,從「全用 Opus」改成 router,月帳單常見直接砍 70 – 85%,品質幾乎無差。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Since 2024 every major commercial LLM ships a <strong>graded family</strong>:</p>
+        <ul>
+          <li><strong>Haiku / Mini / Flash</strong> — cheap, fast, enough for classification, extraction, formatting.</li>
+          <li><strong>Sonnet / Standard / Pro</strong> — mid-tier; balanced reasoning + writing.</li>
+          <li><strong>Opus / Reasoning / Ultra</strong> — most capable and expensive; reserve for long-chain reasoning.</li>
+        </ul>
+        <p>Router idea: each request first passes through a <strong>tiny classifier model</strong> that scores task complexity, then routes to the right tier. Anthropic, OpenAI, LiteLLM all offer ready-made router configs. Empirically a home agent shifting from "always Opus" to router style cuts the monthly bill 70 – 85% with negligible quality loss.</p>
+      </div>
+
+      <div class="arch-diagram">
+        <h4 style="margin-top:0">
+          <span class="lang-zh-only">🚦 Router 流程</span>
+          <span class="lang-en-only">🚦 Router flow</span>
+        </h4>
+        <div class="arch-flow">
+          <div class="arch-node"><span class="arch-icon">💬</span>
+            <span class="lang-zh-only">使用者請求</span><span class="lang-en-only">User request</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#10b981;background:#ecfdf5"><span class="arch-icon">🧐</span>
+            <span class="lang-zh-only">分類器 (Haiku)</span><span class="lang-en-only">Classifier (Haiku)</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color:#f59e0b;background:#fffbeb"><span class="arch-icon">🎯</span>
+            <span class="lang-zh-only">分流</span><span class="lang-en-only">Route</span>
+          </div>
+        </div>
+        <div class="arch-flow" style="margin-top:0.5rem">
+          <div class="arch-node">⚡ <span class="lang-zh-only">簡單 → Haiku</span><span class="lang-en-only">Simple → Haiku</span></div>
+          <div class="arch-arrow">←</div>
+          <div class="arch-node">📝 <span class="lang-zh-only">寫作 → Sonnet</span><span class="lang-en-only">Writing → Sonnet</span></div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">🧠 <span class="lang-zh-only">複雜 → Opus</span><span class="lang-en-only">Complex → Opus</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 本地 LLM:Ollama 與 0 元成本</span><span class="lang-en-only">2. Local LLMs: Ollama & Zero Marginal Cost</span></h2>
+      <div class="lang-zh-only">
+        <p><strong>Ollama</strong> 是 2023 年起爆紅的本地 LLM 執行工具,把 llama.cpp 的複雜度包成 <code>ollama run llama3</code> 一行指令。背後做的事:</p>
+        <ul>
+          <li>下載量化後的 GGUF 權重(常見 4-bit / 5-bit 量化,把 7B 模型壓到 4 – 5 GB)。</li>
+          <li>啟動本地 HTTP server,提供 OpenAI 相容的 <code>/v1/chat/completions</code> 介面。</li>
+          <li>對 macOS Metal、CUDA、ROCm 都有最佳化。</li>
+        </ul>
+
+        <h3><span class="lang-zh-only">什麼時候才適合走本地?</span><span class="lang-en-only">When is local actually right?</span></h3>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th><span class="lang-zh-only">情境</span><span class="lang-en-only">Scenario</span></th>
+              <th><span class="lang-zh-only">建議</span><span class="lang-en-only">Recommendation</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="lang-zh-only">大量批次分類、抽摘要</span><span class="lang-en-only">Bulk classification, summarization</span></td>
+              <td>✅ <span class="lang-zh-only">本地 (7B – 13B 已足)</span><span class="lang-en-only">Local (7B – 13B is enough)</span></td>
+            </tr>
+            <tr>
+              <td><span class="lang-zh-only">嵌入向量計算 (RAG)</span><span class="lang-en-only">Embedding (RAG)</span></td>
+              <td>✅ <span class="lang-zh-only">本地 (亦可保隱私)</span><span class="lang-en-only">Local (privacy too)</span></td>
+            </tr>
+            <tr>
+              <td><span class="lang-zh-only">複雜程式 / 多步推理</span><span class="lang-en-only">Hard code / multi-step reasoning</span></td>
+              <td>⚠ <span class="lang-zh-only">商用旗艦 (Opus/o-series)</span><span class="lang-en-only">Flagship commercial (Opus / o-series)</span></td>
+            </tr>
+            <tr>
+              <td><span class="lang-zh-only">創意寫作</span><span class="lang-en-only">Creative writing</span></td>
+              <td>⚠ <span class="lang-zh-only">商用中階以上</span><span class="lang-en-only">Mid-tier commercial+</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="lang-en-only">
+        <p><strong>Ollama</strong> (2023+) packages llama.cpp into a one-liner: <code>ollama run llama3</code>. Under the hood it:</p>
+        <ul>
+          <li>Downloads quantized GGUF weights (4-bit / 5-bit, e.g. 7B → 4 – 5 GB).</li>
+          <li>Starts a local HTTP server with an OpenAI-compatible <code>/v1/chat/completions</code> API.</li>
+          <li>Optimizes for macOS Metal, CUDA, ROCm.</li>
+        </ul>
+
+        <h3>When does local actually win?</h3>
+        <table class="compare-table">
+          <thead>
+            <tr><th>Scenario</th><th>Recommendation</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Bulk classification, summarization</td><td>✅ Local (7B – 13B is enough)</td></tr>
+            <tr><td>Embeddings (RAG)</td><td>✅ Local (privacy bonus)</td></tr>
+            <tr><td>Hard code / multi-step reasoning</td><td>⚠ Flagship commercial (Opus / o-series)</td></tr>
+            <tr><td>Creative writing</td><td>⚠ Mid-tier commercial+</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-tip">
+        <strong><span class="lang-zh-only">💡 「量化 (Quantization)」是什麼?</span><span class="lang-en-only">💡 What is "quantization"?</span></strong>
+        <p>
+          <span class="lang-zh-only">把原本 16-bit (fp16) 的權重壓成 4-bit 或 5-bit,模型體積大幅縮小、速度提升。代價是精度下降,但對 7B – 13B 模型而言,4-bit 量化的品質損失肉眼幾乎難辨。對家用代理性價比極高。</span>
+          <span class="lang-en-only">Compressing fp16 weights into 4-bit or 5-bit shrinks model size and boosts speed. The cost is precision; for 7B – 13B models, 4-bit quantization loses almost no perceptible quality. Great cost / performance for home agents.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. Token 優化:把帳單砍半</span><span class="lang-en-only">3. Token Optimization: Halving the Bill</span></h2>
+      <div class="lang-zh-only">
+        <p>API 是按 token 收費的。LLM 帳單的真正大頭多半不是「輸出」,而是「輸入」— 因為你每輪都在把對話歷史送回去。五條實用法則:</p>
+        <ol>
+          <li><strong>HTML / Markdown 清洗</strong>:抓網頁進 prompt 前,去掉 <code>&lt;script&gt;</code>、<code>style</code>、隱藏標籤,token 量常少 60%。</li>
+          <li><strong>摘要替代</strong>:超過 N 輪的歷史先壓成 200 token 摘要,而非原文。</li>
+          <li><strong>結構化資料 vs 散文</strong>:把表格資料壓成 CSV 或 JSON 比散文短 3-5×。</li>
+          <li><strong>截斷 RAG 結果</strong>:每段 chunk 限 200 – 500 tokens,top-k 取 3-5 即可。</li>
+          <li><strong>使用 Prompt Caching</strong> (Anthropic, 2024):把系統提示與大段參考資料設為「快取」,後續輪只算差異,可減 70 – 90% 輸入成本。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>APIs charge per token. The dominant cost is usually <strong>input</strong>, not output — you re-send the chat history every round. Five practical rules:</p>
+        <ol>
+          <li><strong>HTML / Markdown cleanup</strong>: strip <code>&lt;script&gt;</code>, <code>style</code>, hidden tags before sending — often -60% tokens.</li>
+          <li><strong>Summary swap</strong>: history past N turns → a 200-token summary, not raw.</li>
+          <li><strong>Structured > prose</strong>: tabular data as CSV/JSON is 3–5× shorter than prose.</li>
+          <li><strong>Truncate RAG</strong>: chunks at 200 – 500 tokens; top-k = 3 – 5.</li>
+          <li><strong>Use prompt caching</strong> (Anthropic, 2024): cache system prompts and large refs; subsequent turns only pay for the diff. 70 – 90% input savings.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 成本試算器(互動)</span><span class="lang-en-only">4. Cost Calculator (interactive)</span></h2>
+      <p>
+        <span class="lang-zh-only">拉動下面的滑桿模擬不同流量與模型下的月帳單(估算單位:USD)。</span>
+        <span class="lang-en-only">Slide to estimate the monthly bill (USD) under different traffic and model choices.</span>
+      </p>
+
+      <div class="cost-calc">
+        <label><span class="lang-zh-only">每日訊息數</span><span class="lang-en-only">Messages per day</span>
+          <input type="range" data-input="msgs" min="10" max="1000" step="10" value="100">
+          <span class="val" data-show="msgs">100</span>
+        </label>
+        <label><span class="lang-zh-only">平均輸入 tokens / 訊息</span><span class="lang-en-only">Avg input tokens / msg</span>
+          <input type="range" data-input="tokens" min="200" max="20000" step="200" value="2000">
+          <span class="val" data-show="tokens">2000</span>
+        </label>
+        <label><span class="lang-zh-only">模型</span><span class="lang-en-only">Model</span>
+          <select data-input="model">
+            <option value="haiku">Claude Haiku</option>
+            <option value="sonnet" selected>Claude Sonnet</option>
+            <option value="opus">Claude Opus</option>
+            <option value="local">Local Ollama (free)</option>
+          </select>
+        </label>
+        <div class="result"></div>
+      </div>
+
+      <p><small><em>
+        <span class="lang-zh-only">註:價格採 2026 Q1 Anthropic 官方公告做相對估算,僅供教學示範。</span>
+        <span class="lang-en-only">Note: prices reflect Anthropic's 2026 Q1 published rates and are for teaching illustration only.</span>
+      </em></small></p>
+    </section>
+
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Model Router</span>:
+        <span class="lang-zh-only">先用小模型分類請求,再分流到對應價位 / 能力的模型。</span>
+        <span class="lang-en-only">A small classifier routes each request to the right-priced model.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Quantization</span>:
+        <span class="lang-zh-only">把高精度權重壓成低位元,大幅縮小模型體積。</span>
+        <span class="lang-en-only">Compressing high-precision weights to low-bit form, drastically shrinking model size.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Prompt Caching</span>:
+        <span class="lang-zh-only">把不變的系統提示或大段內容快取於 LLM 端,後續輪只結算差異。</span>
+        <span class="lang-en-only">Caching unchanging system prompts or large refs server-side; subsequent turns only pay for the delta.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">GGUF</span>:
+        <span class="lang-zh-only">llama.cpp 系統採用的量化模型權重檔格式。</span>
+        <span class="lang-en-only">The quantized weight file format used by llama.cpp.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter13" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter13-quiz.js"></script>
+</body>
+</html>

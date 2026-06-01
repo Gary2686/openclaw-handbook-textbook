@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appendix D · WebSocket 斷線故障排除 · OpenClaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">APPENDIX D</span>
+    <h1><span class="lang-zh-only">WebSocket 斷線故障排除</span><span class="lang-en-only">WebSocket Disconnect Troubleshooting</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">六種最常見的斷線根因 + 對應檢查指令。WebSocket 是閘道的命脈(Ch.1)。</span>
+      <span class="lang-en-only">Six common root causes + the commands to diagnose each. WebSocket is the gateway's lifeline (Ch.1).</span>
+    </p>
+  </div>
+</section>
+
+<main class="container" style="padding-top:2rem;padding-bottom:3rem">
+  <section class="section-card">
+    <h2><span class="lang-zh-only">1. NAT / 路由器閒置超時 (Idle Timeout)</span><span class="lang-en-only">1. NAT / Router Idle Timeout</span></h2>
+    <p><span class="lang-zh-only">家用路由器 / 雲端 NAT 會在連線「閒置」一段時間後自動斷掉。表現:每隔 60 – 300 秒 daemon 收到 1006 close。</span>
+    <span class="lang-en-only">Home routers and cloud NAT drop idle connections. Symptom: daemon sees 1006 close every 60 – 300 s.</span></p>
+    <p><strong><span class="lang-zh-only">解法</span><span class="lang-en-only">Fix</span>:</strong>
+    <span class="lang-zh-only">啟用 WebSocket ping/pong heartbeat (建議 25 秒一次,低於多數 NAT 60s 上限)。</span>
+    <span class="lang-en-only">Enable WebSocket ping/pong heartbeats (suggest 25 s — under most 60 s NAT thresholds).</span></p>
+    <div class="code-block">
+<span class="c-comment">// ws server-side keep-alive</span>
+<span class="c-key">const</span> wss = <span class="c-key">new</span> WebSocketServer({ port: 7700, clientTracking: <span class="c-key">true</span> });
+setInterval(() =&gt; {
+  wss.clients.<span class="c-func">forEach</span>(c =&gt; c.<span class="c-func">ping</span>());
+}, 25_000);
+    </div>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">2. Reverse Proxy 超時 (nginx / Cloudflare)</span><span class="lang-en-only">2. Reverse Proxy Timeout (nginx / Cloudflare)</span></h2>
+    <p><span class="lang-zh-only">nginx 預設 <code>proxy_read_timeout 60s</code>;Cloudflare Free 限 100 秒;在這之前若無資料流就斷。</span>
+    <span class="lang-en-only">nginx defaults to <code>proxy_read_timeout 60s</code>; Cloudflare Free caps at 100 s. With no data flow in between, the connection drops.</span></p>
+    <p><strong><span class="lang-zh-only">解法</span><span class="lang-en-only">Fix</span>:</strong></p>
+    <div class="code-block">
+<span class="c-comment"># nginx</span>
+proxy_read_timeout 86400s;
+proxy_send_timeout 86400s;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection "upgrade";
+    </div>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">3. TLS 憑證過期</span><span class="lang-en-only">3. Expired TLS Certificate</span></h2>
+    <p><span class="lang-zh-only">瀏覽器 / 客戶端拒絕握手,通常一斷再連 + 連不上。</span>
+    <span class="lang-en-only">Clients refuse the handshake; symptoms: disconnect-then-reconnect-fail loop.</span></p>
+    <p><strong><span class="lang-zh-only">檢查</span><span class="lang-en-only">Check</span></strong>:<code>openssl s_client -connect your.host:443 -servername your.host | openssl x509 -noout -dates</code></p>
+    <p><span class="lang-zh-only">推薦 Let's Encrypt 自動續期 (certbot 設 systemd timer)。</span><span class="lang-en-only">Use Let's Encrypt with auto-renewal (certbot via systemd timer).</span></p>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">4. 客戶端 (Telegram / Discord) 端關閉</span><span class="lang-en-only">4. Client-side close (Telegram / Discord)</span></h2>
+    <p><span class="lang-zh-only">平台升級或 rate-limit 時會主動關閉。日誌通常會看到 close code 4xxx。</span>
+    <span class="lang-en-only">Platforms close on upgrade or rate-limit; close codes 4xxx in logs.</span></p>
+    <p><strong><span class="lang-zh-only">解法</span><span class="lang-en-only">Fix</span>:</strong>
+    <span class="lang-zh-only">客戶端側套 exponential backoff + jitter(Ch.15)。對應協定漂移時走 adapter 介面更新(Ch.16)。</span>
+    <span class="lang-en-only">Client side: exponential backoff + jitter (Ch.15). For protocol drift, update through the adapter (Ch.16).</span></p>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">5. 訊息超大 (size limit)</span><span class="lang-en-only">5. Oversize Message</span></h2>
+    <p><span class="lang-zh-only">預設 64 KB 上限被打爆時整條連線會 1009 關閉。家用代理常因「貼整篇網頁」觸發。</span>
+    <span class="lang-en-only">Hitting the 64 KB default triggers a 1009 close. Home agents often hit it by pasting whole web pages.</span></p>
+    <p><strong><span class="lang-zh-only">解法</span><span class="lang-en-only">Fix</span>:</strong>
+    <span class="lang-zh-only">調高 <code>max_message_kb</code> (慎用) 或在閘道做「分塊轉送」。</span>
+    <span class="lang-en-only">Raise <code>max_message_kb</code> (carefully) or chunk-relay at the gateway.</span></p>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">6. daemon 行程 OOM 或卡死</span><span class="lang-en-only">6. Daemon OOM or hang</span></h2>
+    <p><span class="lang-zh-only">外觀:所有 channel 同時掉線。<code>systemctl status clawd</code> 顯示行程已死。</span>
+    <span class="lang-en-only">Symptom: all channels drop simultaneously. <code>systemctl status clawd</code> shows the process died.</span></p>
+    <p><strong><span class="lang-zh-only">解法</span><span class="lang-en-only">Fix</span>:</strong>
+    <span class="lang-zh-only">systemd unit 加 <code>Restart=on-failure</code> + cgroup memory cap;查 <code>journalctl -u clawd -n 200</code> 找根因。</span>
+    <span class="lang-en-only">Add <code>Restart=on-failure</code> in the systemd unit + cgroup memory cap; check <code>journalctl -u clawd -n 200</code> for root cause.</span></p>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">速查指令</span><span class="lang-en-only">Quick commands</span></h2>
+    <div class="code-block">
+<span class="c-comment"># 確認連線狀態</span>
+ss -anp | grep 7700
+<span class="c-comment"># 查 daemon 日誌</span>
+journalctl -u clawd -f
+<span class="c-comment"># 用 websocat 手動測試</span>
+websocat ws://127.0.0.1:7700/ws
+<span class="c-comment"># Cloudflare Tunnel 健康度</span>
+cloudflared tunnel info openclaw
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+</body>
+</html>

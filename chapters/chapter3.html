@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.3 連接你的通訊頻道 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE I · CHAPTER 3</span>
+    <h1><span class="lang-zh-only">連接你的通訊頻道</span><span class="lang-en-only">Connecting Your Channels</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">Telegram、WhatsApp、Signal、Discord、Slack — 把代理人接到你日常使用的訊息軟體裡。本章解析四種接入模式與各自的權衡。</span>
+      <span class="lang-en-only">Telegram, WhatsApp, Signal, Discord, Slack — wire the agent into the messengers you already use. This chapter dissects four integration patterns and their trade-offs.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">四種接入模式</span><span class="lang-en-only">Four Integration Models</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">Telegram BotFather</span><span class="lang-en-only">Telegram BotFather</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">WhatsApp / Signal 橋接</span><span class="lang-en-only">WhatsApp / Signal Bridging</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">Discord 與 Slack</span><span class="lang-en-only">Discord & Slack</span></a></li>
+      <li><a href="#sec5"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 四種接入模式</span><span class="lang-en-only">1. Four Integration Models</span></h2>
+      <div class="lang-zh-only">
+        <p>從技術上,任何訊息平台和你的代理之間,只有四種典型橋接方式:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Technically there are only four typical bridging patterns between any messenger and your agent:</p>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">模式</span><span class="lang-en-only">Pattern</span></th>
+            <th><span class="lang-zh-only">運作原理</span><span class="lang-en-only">How it works</span></th>
+            <th><span class="lang-zh-only">代表平台</span><span class="lang-en-only">Examples</span></th>
+            <th><span class="lang-zh-only">合規性</span><span class="lang-en-only">ToS posture</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Bot API</strong></td>
+            <td><span class="lang-zh-only">官方提供 bot 帳號,平台直接把訊息推給你</span><span class="lang-en-only">Platform issues a bot account and pushes messages to you</span></td>
+            <td>Telegram</td>
+            <td>✅ <span class="lang-zh-only">官方授權</span><span class="lang-en-only">First-party</span></td>
+          </tr>
+          <tr>
+            <td><strong>Webhook</strong></td>
+            <td><span class="lang-zh-only">平台對你的 HTTPS endpoint 發送事件</span><span class="lang-en-only">Platform POSTs events to your HTTPS endpoint</span></td>
+            <td>Discord, Slack</td>
+            <td>✅ <span class="lang-zh-only">官方授權</span><span class="lang-en-only">First-party</span></td>
+          </tr>
+          <tr>
+            <td><strong>Bridge / Multi-Device</strong></td>
+            <td><span class="lang-zh-only">用第三方協定模擬一個「同步裝置」,如 Baileys for WhatsApp Web</span><span class="lang-en-only">Third-party libs impersonate a paired device (e.g. Baileys for WhatsApp Web)</span></td>
+            <td>WhatsApp, Signal</td>
+            <td>⚠ <span class="lang-zh-only">灰色地帶</span><span class="lang-en-only">Gray area</span></td>
+          </tr>
+          <tr>
+            <td><strong>Email / SMS</strong></td>
+            <td><span class="lang-zh-only">用 IMAP/SMTP 或運營商 API 收發訊息</span><span class="lang-en-only">Receive/send via IMAP/SMTP or carrier API</span></td>
+            <td>Gmail, Twilio</td>
+            <td>✅ <span class="lang-zh-only">標準協定</span><span class="lang-en-only">Open standards</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ 法律與合規提醒</span><span class="lang-en-only">⚠ Legal & ToS note</span></span>
+        <p>
+          <span class="lang-zh-only">WhatsApp 的 Multi-Device 橋接 (e.g. Baileys) 違反 Meta 的服務條款。商業環境請改用 WhatsApp Business API 經官方認證的 BSP (Business Solution Provider) 接入。本課程示範限於「自家自用」教學用途,風險自負。</span>
+          <span class="lang-en-only">WhatsApp Multi-Device bridging (e.g. Baileys) violates Meta's ToS. In commercial settings use the official WhatsApp Business API through an authorized BSP (Business Solution Provider). The demos here are strictly personal-use educational material.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. Telegram:從 BotFather 到本地 Gateway</span><span class="lang-en-only">2. Telegram: From BotFather to Local Gateway</span></h2>
+      <div class="lang-zh-only">
+        <p>Telegram 是課程裡最推薦的入門頻道,因為:</p>
+        <ul>
+          <li>BotFather 是<strong>官方</strong> bot 工廠,5 分鐘可創帳號。</li>
+          <li>提供兩種收訊息模式:<strong>Long Polling</strong> 與 <strong>Webhook</strong>。</li>
+          <li>對家用 (NAT 後面、沒有公網 IP) 場景特別友善:long polling 不需要公網。</li>
+        </ul>
+
+        <h3>Step 1 ▸ 建立 Bot</h3>
+        <ol>
+          <li>在 Telegram 搜尋 <code>@BotFather</code>。</li>
+          <li>傳 <code>/newbot</code>,依序填入 display name 與 username (必須以 <code>bot</code> 結尾)。</li>
+          <li>BotFather 回傳一串 token,形如 <code>123456789:AAH-abc...</code>。<strong>這就是身分證,絕對不要外流。</strong></li>
+        </ol>
+
+        <h3>Step 2 ▸ Long Polling vs Webhook</h3>
+        <p>兩者差異:</p>
+        <ul>
+          <li><strong>Long Polling</strong>:你的程式呼叫 <code>getUpdates</code>,Telegram 在有訊息時才回傳。<strong>不需要公網 IP</strong>,適合家用。</li>
+          <li><strong>Webhook</strong>:你把 HTTPS URL 註冊給 Telegram,訊息到時平台 POST 給你。<strong>需要公網 + TLS</strong>,適合 VPS。</li>
+        </ul>
+      </div>
+      <div class="lang-en-only">
+        <p>Telegram is the most recommended on-ramp because:</p>
+        <ul>
+          <li>BotFather is the <strong>official</strong> bot factory; a new account takes 5 minutes.</li>
+          <li>It offers two delivery modes: <strong>long polling</strong> and <strong>webhook</strong>.</li>
+          <li>It's friendly to home setups behind NAT: long polling needs no public IP.</li>
+        </ul>
+
+        <h3>Step 1 ▸ Create the bot</h3>
+        <ol>
+          <li>Search <code>@BotFather</code> in Telegram.</li>
+          <li>Send <code>/newbot</code>; supply display name and a username ending in <code>bot</code>.</li>
+          <li>BotFather returns a token like <code>123456789:AAH-abc...</code>. <strong>This is the bot's identity — never leak it.</strong></li>
+        </ol>
+
+        <h3>Step 2 ▸ Long polling vs webhook</h3>
+        <ul>
+          <li><strong>Long polling</strong>: your code calls <code>getUpdates</code>; Telegram only responds when there's a message. <strong>No public IP needed</strong> — perfect for home.</li>
+          <li><strong>Webhook</strong>: register an HTTPS URL with Telegram; it POSTs you on each event. <strong>Needs public IP + TLS</strong>; suited to a VPS.</li>
+        </ul>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// Long polling minimal example (Node.js)</span>
+<span class="c-key">const</span> token = process.env.TG_TOKEN;
+<span class="c-key">let</span> offset = 0;
+
+<span class="c-key">async function</span> <span class="c-func">poll</span>() {
+  <span class="c-key">const</span> r = <span class="c-key">await</span> fetch(`https://api.telegram.org/bot${token}/getUpdates?offset=${offset}&timeout=30`);
+  <span class="c-key">const</span> { result } = <span class="c-key">await</span> r.json();
+  <span class="c-key">for</span> (<span class="c-key">const</span> update <span class="c-key">of</span> result) {
+    offset = update.update_id + 1;
+    handleIncoming(update.message);  <span class="c-comment">// → 推進閘道</span>
+  }
+  poll();  <span class="c-comment">// 立即下一輪</span>
+}
+poll();
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">📮 信件配送:Long Polling vs Webhook</span><span class="lang-en-only">📮 Mail delivery analogy</span></h4>
+        <p>
+          <span class="lang-zh-only"><strong>Long Polling</strong> 像「你打電話到郵局問:有我的信嗎?」郵局沒信時讓你等,有信時告訴你。電話線是你打出去的,郵局不需要知道你家在哪。<br><strong>Webhook</strong> 則是「郵局把信直接送到你家信箱」,但前提是郵局得知道你家地址(公網 URL),而且你家門牌得清晰(HTTPS 憑證有效)。</span>
+          <span class="lang-en-only"><strong>Long polling</strong> is like calling the post office: "Any mail for me?" They keep you on the line until something arrives. You initiated the call — they don't need to know your address. <br><strong>Webhook</strong> is when the post office delivers to your mailbox. They must know your address (public URL) and your house number must be legible (valid HTTPS cert).</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. WhatsApp / Signal:橋接的代價</span><span class="lang-en-only">3. WhatsApp / Signal: The Cost of Bridging</span></h2>
+      <div class="lang-zh-only">
+        <p>這兩個平台都<strong>沒有官方個人 bot API</strong>。橋接做法是模擬一個「成對裝置」(Linked Device)。在 WhatsApp 上常用 <code>Baileys</code> 或 <code>whatsmeow</code>,在 Signal 上常用 <code>signal-cli</code>。</p>
+        <p>橋接的三項代價:</p>
+        <ol>
+          <li><strong>合規風險</strong>:違反 ToS,帳號可能被封。</li>
+          <li><strong>協定變動</strong>:平台升級時橋接函式庫可能立刻壞掉(本書 Ch.16 在處理這個)。</li>
+          <li><strong>端對端加密的義務</strong>:你的本地 daemon 持有了 E2EE 的解密金鑰,變成<strong>新的暴露面</strong>。要做好金鑰本機加密儲存 (Ch.12)。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Neither platform offers an <strong>official personal bot API</strong>. Bridging impersonates a Linked Device — typically <code>Baileys</code> or <code>whatsmeow</code> for WhatsApp, <code>signal-cli</code> for Signal.</p>
+        <p>Three costs:</p>
+        <ol>
+          <li><strong>ToS risk</strong>: violates terms; accounts can be banned.</li>
+          <li><strong>Protocol drift</strong>: when the platform updates, the bridging lib may break overnight (covered in Ch.16).</li>
+          <li><strong>E2EE custody</strong>: your local daemon now holds the decryption keys — a new exposure surface. Mandate local key encryption (see Ch.12).</li>
+        </ol>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong><span class="lang-zh-only">⚠ 端對端加密 (E2EE) 不再「端對端」</span><span class="lang-en-only">⚠ End-to-end is no longer end-to-end</span></strong>
+        <p>
+          <span class="lang-zh-only">當你的代理人「以你的身份」收訊息,從密碼學角度看,你的代理人就是訊息接收端 — E2EE 仍然成立。但這同時意味著:任何能讀取代理人記憶體的人 (本地惡意軟體、未加密的備份),都能讀到你所有的對話。<strong>不要在沒有 disk encryption 的家用機上跑 WhatsApp 橋接。</strong></span>
+          <span class="lang-en-only">Once your agent receives messages "as you," cryptographically it <em>is</em> the endpoint — E2EE still holds. But anyone who can read the agent's memory (local malware, an unencrypted backup) reads every conversation. <strong>Never run a WhatsApp bridge on a home box without full-disk encryption.</strong></span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. Discord 與 Slack:Webhook 與 App Manifest</span><span class="lang-en-only">4. Discord & Slack: Webhooks and App Manifests</span></h2>
+      <div class="lang-zh-only">
+        <p>這兩個平台都把代理人視為「應用程式」(App / Bot),由平台官方 Developer Portal 註冊。流程相似:</p>
+        <ol>
+          <li>建立 Application,取得 <strong>Bot Token</strong> 與 <strong>OAuth 範圍 (scopes)</strong>。</li>
+          <li>設定 <strong>Webhook / Event Subscription</strong>,平台會把事件推送到你的 HTTPS endpoint。</li>
+          <li>邀請 bot 加入指定的伺服器 (Discord guild) 或工作區 (Slack workspace)。</li>
+        </ol>
+        <p>Slack 還支援「<strong>App Manifest</strong>」— 用一份 YAML 描述整個 app 的所有設定,可重複部署。</p>
+
+        <h3><span class="lang-zh-only">範例:Slack App Manifest</span><span class="lang-en-only">Example: Slack App Manifest</span></h3>
+      </div>
+      <div class="lang-en-only">
+        <p>Both treat the agent as an "App / Bot" registered through their developer portals. The flow is similar:</p>
+        <ol>
+          <li>Create the Application; obtain a <strong>Bot Token</strong> and OAuth <strong>scopes</strong>.</li>
+          <li>Configure <strong>Webhook / Event Subscription</strong>; the platform POSTs to your HTTPS endpoint.</li>
+          <li>Invite the bot to a server (Discord guild) or workspace (Slack workspace).</li>
+        </ol>
+        <p>Slack additionally supports an <strong>App Manifest</strong> — a single YAML file describing the whole app, ready for repeatable deployment.</p>
+
+        <h3>Example: Slack App Manifest</h3>
+      </div>
+
+      <div class="code-block">
+<span class="c-key">display_information</span>:
+  name: <span class="c-string">Clawd Bot</span>
+  description: <span class="c-string">Local-first AI assistant</span>
+<span class="c-key">features</span>:
+  bot_user:
+    display_name: <span class="c-string">clawd</span>
+    always_online: <span class="c-string">true</span>
+<span class="c-key">oauth_config</span>:
+  scopes:
+    bot: [<span class="c-string">chat:write</span>, <span class="c-string">channels:history</span>, <span class="c-string">im:history</span>]
+<span class="c-key">settings</span>:
+  event_subscriptions:
+    request_url: <span class="c-string">https://your.tunnel/slack/events</span>
+    bot_events: [<span class="c-string">message.im</span>, <span class="c-string">app_mention</span>]
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">關鍵設計概念</span><span class="lang-en-only">Design concept</span></span>
+        <h4><span class="lang-zh-only">🎯 最小權限原則 (Principle of Least Privilege)</span><span class="lang-en-only">🎯 Principle of Least Privilege (PoLP)</span></h4>
+        <p>
+          <span class="lang-zh-only">配置 OAuth scopes 時,只勾你<strong>真正需要</strong>的權限。需要送訊息就只開 <code>chat:write</code>;不需要讀取所有歷史就不要勾 <code>channels:history</code>。每一個多開的 scope 都是攻擊發生時的潛在損害放大器。</span>
+          <span class="lang-en-only">When picking OAuth scopes, enable only what you <strong>actually need</strong>. Sending messages? <code>chat:write</code> only. No need for full history? Don't tick <code>channels:history</code>. Every extra scope is a blast-radius multiplier when something gets compromised.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec5" class="section-card">
+      <h2><span class="lang-zh-only">5. 關鍵術語</span><span class="lang-en-only">5. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">BotFather</span>:
+        <span class="lang-zh-only">Telegram 官方的 bot 建立工具,所有 token 都從這裡發出。</span>
+        <span class="lang-en-only">Telegram's official bot factory; every bot token originates from it.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Long Polling</span>:
+        <span class="lang-zh-only">主動向伺服器拉訊息,連線維持到有事件或超時。</span>
+        <span class="lang-en-only">The client holds an open request to the server until an event or timeout.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Webhook</span>:
+        <span class="lang-zh-only">由平台主動 POST 事件到你提供的 HTTPS endpoint。</span>
+        <span class="lang-en-only">The platform POSTs events to an HTTPS endpoint you provide.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Bridging</span>:
+        <span class="lang-zh-only">用非官方協定模擬「成對裝置」與閉源平台對接的做法。</span>
+        <span class="lang-en-only">Using an unofficial protocol to impersonate a paired device on a closed platform.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Principle of Least Privilege</span>:
+        <span class="lang-zh-only">僅授予系統完成任務所必需的最小權限,以降低暴露面。</span>
+        <span class="lang-en-only">Grant only the minimum permissions needed to do the job; shrinks blast radius.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter3" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter3-quiz.js"></script>
+</body>
+</html>

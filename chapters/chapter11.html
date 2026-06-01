@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.11 沙盒策略 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE IV · CHAPTER 11</span>
+    <h1><span class="lang-zh-only">沙盒策略</span><span class="lang-en-only">Sandboxing Strategies</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">把代理人關進三層牢:Docker 容器、工具白名單、網路防火牆。即使被攻破,爆炸半徑仍可控。</span>
+      <span class="lang-en-only">Three jails to contain the agent: Docker, tool allowlists, network firewalls. Even when breached, the blast radius stays bounded.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">Docker 容器隔離</span><span class="lang-en-only">Docker isolation</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">工具白名單</span><span class="lang-en-only">Tool allowlists</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">網路防火牆</span><span class="lang-en-only">Network firewalls</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. Docker 容器隔離</span><span class="lang-en-only">1. Docker Container Isolation</span></h2>
+      <div class="lang-zh-only">
+        <p>Docker 本質上是把 Linux 內核三項<strong>互補</strong>特性組合而成的隔離方式:</p>
+        <ol>
+          <li><strong>Namespaces</strong> (Linux 2.4+):隔離「視角」— PID、網路、檔案系統、使用者 ID 都被獨立映射。容器內看到的 PID 1 是它自己,不是宿主 PID 1。</li>
+          <li><strong>cgroups</strong> (control groups):隔離「資源」— CPU、記憶體、I/O 都有上限。容器吃不到「全部」CPU。</li>
+          <li><strong>Capabilities + seccomp</strong>:隔離「能做什麼系統呼叫」— 預設拒絕 mount、reboot、ptrace 等危險 syscall。</li>
+        </ol>
+        <p>三者相加 ≈ 一個「廉價的虛擬機」(輕量,但安全邊界稍弱於真 VM)。OpenClaw 的工具呼叫 (尤其是<strong>外部 skill</strong>) 應該都在容器內跑。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Docker is Linux-kernel features stacked into one isolation primitive:</p>
+        <ol>
+          <li><strong>Namespaces</strong> (Linux 2.4+) — separate "views": PID, network, filesystem, user IDs. The container sees its own PID 1, not the host's.</li>
+          <li><strong>cgroups</strong> — resource limits: CPU, memory, I/O bounded.</li>
+          <li><strong>Capabilities + seccomp</strong> — which syscalls are even allowed; mount, reboot, ptrace are denied by default.</li>
+        </ol>
+        <p>Together ≈ a "cheap VM" — lightweight, with slightly weaker isolation than a true VM. OpenClaw's tool calls (especially <strong>third-party skills</strong>) should all run inside containers.</p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment"># 最小 Dockerfile</span>
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm ci --omit=dev
+COPY src/ ./src/
+USER node                <span class="c-comment"># non-root 執行</span>
+ENTRYPOINT [<span class="c-string">"node"</span>, <span class="c-string">"src/index.js"</span>]
+
+<span class="c-comment"># 啟動 (限資源 + 唯讀 root + 限 capability)</span>
+docker run --rm \
+  --user 1000:1000 \
+  --memory 512m --cpus 1 \
+  --read-only --tmpfs /tmp \
+  --cap-drop ALL \
+  --network openclaw-net \
+  -v /home/user/.clawd/workspace:/workspace \
+  openclaw/skill-weather
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🏨 旅館房間 vs 整棟別墅</span><span class="lang-en-only">🏨 A hotel room vs the whole villa</span></h4>
+        <p>
+          <span class="lang-zh-only">不開沙盒直接跑 skill = 讓房客住進你整棟別墅,廚房、書房、保險箱都能進。Docker = 讓他住單一旅館房間 — 進不了別房,水電也有總開關。即使房客闖禍,損害也只限那間房。</span>
+          <span class="lang-en-only">Running skills without a sandbox = letting a guest into the whole villa: kitchen, study, safe, all open. Docker = giving them one hotel room — no access to other rooms; utilities behind master switches. Even on misbehavior, damage stays in the one room.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 工具白名單</span><span class="lang-en-only">2. Tool Allowlists</span></h2>
+      <div class="lang-zh-only">
+        <p>就算容器跑得安全,容器<strong>裡面</strong>仍可能執行任意命令。再加一層保護:在<strong>應用層</strong>明確列出代理可呼叫的指令集合,其餘一律拒絕。</p>
+        <p>標準格式範例:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Even with a safe container, anything <em>inside</em> can still run arbitrary commands. Add a layer: at the <strong>app layer</strong>, explicitly list the commands the agent may call; reject everything else.</p>
+        <p>Standard schema:</p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment"># tools.allowlist.yaml</span>
+allow:
+  - cmd: <span class="c-string">"ls"</span>
+    args_pattern: <span class="c-string">"^[a-zA-Z0-9_/.-]+$"</span>
+  - cmd: <span class="c-string">"cat"</span>
+    args_pattern: <span class="c-string">"^[a-zA-Z0-9_/.-]+$"</span>
+  - cmd: <span class="c-string">"git"</span>
+    subcmd_allow: [<span class="c-string">"status"</span>, <span class="c-string">"log"</span>, <span class="c-string">"diff"</span>]
+deny:
+  - <span class="c-string">"rm"</span>
+  - <span class="c-string">"sudo"</span>
+  - <span class="c-string">"curl"</span>     <span class="c-comment"># 已有 network policy 控管</span>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">設計觀念</span><span class="lang-en-only">Design idea</span></span>
+        <h4><span class="lang-zh-only">🚫 為什麼直接拒絕 <code>sudo</code> 與 <code>rm</code>?</span><span class="lang-en-only">🚫 Why deny <code>sudo</code> and <code>rm</code> outright?</span></h4>
+        <p>
+          <span class="lang-zh-only">兩個典型「特權升級」與「資料毀損」原語。即使代理「需要刪舊檔」,也可以走「移到 .trash/」這類可逆替代。<strong>把不可逆動作從原語級別禁掉</strong> — 比事後審查更可靠。</span>
+          <span class="lang-en-only">These two are textbook primitives for privilege escalation and data destruction. Even if the agent "needs to clean old files," prefer a reversible alternative like "move to .trash/." <strong>Forbidding destructive primitives at the lowest layer</strong> is more reliable than post-hoc audit.</span>
+        </p>
+      </div>
+
+      <h3><span class="lang-zh-only">args_pattern 是「最小有效正規表示式」</span><span class="lang-en-only">args_pattern: the "minimum effective regex"</span></h3>
+      <div class="lang-zh-only">
+        <p>白名單常被繞過,是因為只看「指令名」沒看「參數」。<code>cat /etc/shadow</code> 還是 cat。<code>args_pattern</code> 把參數也鎖在合法字元集內,避免空白或特殊字串注入。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Allowlists often get bypassed because only the command name is checked, not args. <code>cat /etc/shadow</code> is still <code>cat</code>. The <code>args_pattern</code> regex pins args to safe characters, blocking whitespace or shell-special injection.</p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 網路防火牆:Little Snitch / ufw</span><span class="lang-en-only">3. Network Firewalls: Little Snitch / ufw</span></h2>
+      <div class="lang-zh-only">
+        <p>檔案系統與指令都鎖了之後,還有一條重要的攻擊路徑:<strong>對外網路連線</strong>。若代理被注入指令「把 ~/.ssh 內容 POST 到 attacker.com」,沒有網路防火牆就成功。</p>
+        <ul>
+          <li><strong>macOS:Little Snitch</strong> — 圖形化、每個 app 出去都要使用者放行。適合家用工作站。</li>
+          <li><strong>Linux:ufw / nftables</strong> — 規則式、預設拒絕(<code>ufw default deny outgoing</code> 然後 <code>ufw allow out to 1.1.1.1 port 443</code>)。適合 server。</li>
+          <li><strong>Docker:<code>--network</code> 自訂 bridge + iptables 規則</strong> — 容器只能對白名單 IP/網域連線。</li>
+        </ul>
+      </div>
+      <div class="lang-en-only">
+        <p>Once disk and commands are locked, one attack path remains: <strong>outbound network</strong>. If the agent is told "POST ~/.ssh contents to attacker.com," no firewall = success.</p>
+        <ul>
+          <li><strong>macOS: Little Snitch</strong> — graphical; every app's outbound connection prompts you. Great for workstations.</li>
+          <li><strong>Linux: ufw / nftables</strong> — rule-based; default-deny outgoing then explicitly allow (<code>ufw default deny outgoing</code> + <code>ufw allow out to 1.1.1.1 port 443</code>). Great for servers.</li>
+          <li><strong>Docker: custom <code>--network</code> bridge + iptables</strong> — the container only reaches allowlisted IPs/domains.</li>
+        </ul>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">層級</span><span class="lang-en-only">Layer</span></th>
+            <th><span class="lang-zh-only">能擋的攻擊</span><span class="lang-en-only">Catches</span></th>
+            <th><span class="lang-zh-only">弱點</span><span class="lang-en-only">Weakness</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="lang-zh-only">應用層白名單</span><span class="lang-en-only">App-layer allowlist</span></td>
+            <td><span class="lang-zh-only">惡意指令呼叫</span><span class="lang-en-only">Malicious command exec</span></td>
+            <td><span class="lang-zh-only">繞過 args_pattern</span><span class="lang-en-only">Regex bypass</span></td>
+          </tr>
+          <tr>
+            <td>Docker</td>
+            <td><span class="lang-zh-only">檔案系統與 syscall 濫用</span><span class="lang-en-only">FS / syscall abuse</span></td>
+            <td><span class="lang-zh-only">容器逃逸 (rare)</span><span class="lang-en-only">Container escape (rare)</span></td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">網路防火牆</span><span class="lang-en-only">Network firewall</span></td>
+            <td><span class="lang-zh-only">資料外洩 / C2 連線</span><span class="lang-en-only">Exfiltration / C2 calls</span></td>
+            <td><span class="lang-zh-only">DNS 隱藏通道</span><span class="lang-en-only">DNS-tunnel covert channels</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-warn">
+        <strong><span class="lang-zh-only">⚠ 三層獨立 → 失效機率相乘</span><span class="lang-en-only">⚠ Three independent layers → failure probabilities multiply</span></strong>
+        <p>
+          <span class="lang-zh-only">這就是 Ch.6 提的 Defense in Depth 在這裡再次出現。每層各擋一類攻擊,弱點也彼此互補:應用層被繞過時 Docker 還能擋,Docker 被逃逸時 firewall 還能擋資料外洩。</span>
+          <span class="lang-en-only">Defense in Depth from Ch.6 resurfaces. Each layer catches a different class; their weaknesses don't overlap. If the app layer is bypassed, Docker still holds; if Docker is escaped, the firewall still blocks exfiltration.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Namespaces / cgroups</span>:
+        <span class="lang-zh-only">Linux 內核的兩大隔離原語:前者隔離視角,後者隔離資源。</span>
+        <span class="lang-en-only">Two Linux kernel isolation primitives: namespaces separate visibility, cgroups bound resources.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">seccomp / Capabilities</span>:
+        <span class="lang-zh-only">系統呼叫過濾與權限切片;預設拒絕危險 syscall。</span>
+        <span class="lang-en-only">Syscall filtering and capability slicing — dangerous syscalls denied by default.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Tool Allowlist</span>:
+        <span class="lang-zh-only">應用層明確列出可呼叫指令(包含參數型樣)的清單。</span>
+        <span class="lang-en-only">An app-layer list of allowed commands (including arg patterns).</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Egress Filter</span>:
+        <span class="lang-zh-only">對「對外連線」的過濾;Little Snitch / ufw 是兩大代表。</span>
+        <span class="lang-en-only">Filtering on outbound traffic — Little Snitch and ufw are canonical.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter11" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter11-quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clawdbot / OpenClaw Local-First AI Agent · 互動教材</title>
+<meta name="description" content="改編自 Tamer Ahmed《Clawdbot Openclaw: The Local-First AI Agent Handbook》的中英雙語互動教材，供修課同學每週使用。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  .toc-hero {
+    background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #f59e0b 100%);
+    color: white;
+    padding: 4rem 0;
+    text-align: center;
+  }
+  .toc-hero h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: .5rem; }
+  .toc-hero p.lead { font-size: 1.125rem; opacity: .92; max-width: 720px; margin: 0 auto 1.5rem; }
+  .toc-hero .meta {
+    display: inline-block;
+    padding: .5rem 1rem;
+    background: rgba(255,255,255,.18);
+    border-radius: 9999px;
+    font-size: .9rem;
+    backdrop-filter: blur(4px);
+  }
+  .module-section { margin: 2.5rem 0 1rem; }
+  .module-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1.25rem;
+    background: linear-gradient(90deg, #4c1d95 0%, #6d28d9 60%, transparent 100%);
+    border-radius: 0.5rem;
+    color: white;
+  }
+  .module-header .mod-num {
+    display: inline-block;
+    background: rgba(255,255,255,.25);
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 2.25rem;
+    font-weight: 800;
+  }
+  .module-header h3 { margin: 0; font-size: 1.15rem; }
+  .module-header .mod-sub { font-size: 0.85rem; opacity: 0.85; }
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+  .chapter-card {
+    background: white;
+    border-radius: .75rem;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--primary);
+    transition: transform .2s, box-shadow .2s;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  .chapter-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+  .chapter-card .ch-num {
+    display: inline-block;
+    font-size: .75rem;
+    color: var(--primary);
+    font-weight: 700;
+    letter-spacing: .15em;
+    margin-bottom: .25rem;
+  }
+  .chapter-card h3 { color: var(--text-main); font-size: 1.15rem; font-weight: 700; margin: 0; }
+  .chapter-card p { color: var(--text-soft); font-size: .9rem; margin: .25rem 0 0; }
+  .chapter-card .status {
+    margin-top: auto;
+    padding-top: .5rem;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--success);
+  }
+  .appendix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  .appendix-card {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--accent);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.2s;
+  }
+  .appendix-card:hover { transform: translateX(4px); }
+  .appendix-card .app-num {
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+  }
+  .appendix-card h4 { margin: 0.25rem 0; color: var(--text-main); font-size: 1rem; }
+</style>
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 本地優先 AI 代理 · 互動教材</span>
+      <span class="lang-en-only">OpenClaw Local-First AI Agent · Interactive</span>
+    </a>
+    <div class="lang-toggle" role="group" aria-label="Language switcher">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="toc-hero">
+  <div class="container">
+    <div class="lang-zh-only">
+      <h1>OpenClaw 本地優先 AI 代理手冊</h1>
+      <p class="lead">改編自 Tamer Ahmed《Clawdbot "Openclaw": The Local-First AI Agent Handbook》(Temotec AI Academy, 2026)。每週課程開放給修課同學線上互動式自學與複習，涵蓋自建 AI 代理的部署、整合與資安治理。</p>
+      <span class="meta">📚 共 16 章 + 5 附錄 · 中英雙語 · 隨堂測驗</span>
+    </div>
+    <div class="lang-en-only">
+      <h1>OpenClaw — Local-First AI Agent Handbook</h1>
+      <p class="lead">Adapted from Tamer Ahmed's <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026). A weekly bilingual companion for enrolled students — covering self-hosted agent deployment, integration, and security governance.</p>
+      <span class="meta">📚 16 Chapters + 5 Appendices · Bilingual · Built-in Quizzes</span>
+    </div>
+  </div>
+</section>
+
+<main class="container" style="padding-top:2rem;padding-bottom:3rem">
+  <section class="section-card">
+    <div class="lang-zh-only">
+      <h2>學習路徑與三大目標</h2>
+      <p>本教材的核心目標來自原書三條「Objectives」，是後續所有章節要回答的問題：</p>
+      <ol>
+        <li><strong>Objective 1：</strong>在你完全掌控的 Mac mini / Raspberry Pi / VPS 上部署一個「自建、強調隱私」的 AI 助理。</li>
+        <li><strong>Objective 2：</strong>用 WhatsApp、Telegram、本地檔案系統把 LLM 的「智能」橋接到「真實世界的行動」。</li>
+        <li><strong>Objective 3：</strong>用 Docker 沙盒與嚴格的權限規則,讓你的代理不會被指令注入或未授權存取打穿。</li>
+      </ol>
+    </div>
+    <div class="lang-en-only">
+      <h2>Learning Path · Three Objectives</h2>
+      <p>The course goals — from the three Objectives at the front of the book — frame every chapter that follows:</p>
+      <ol>
+        <li><strong>Objective 1:</strong> Deploy a privacy-focused, self-hosted AI assistant on a Mac mini, Raspberry Pi, or VPS that you control completely.</li>
+        <li><strong>Objective 2:</strong> Bridge LLM intelligence to real-world action via WhatsApp, Telegram, and the local filesystem.</li>
+        <li><strong>Objective 3:</strong> Harden the agent against prompt injection and unauthorized access using Docker sandboxes and strict permission policies.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Module I -->
+  <div class="module-section">
+    <div class="module-header">
+      <span class="mod-num">I</span>
+      <div>
+        <h3><span class="lang-zh-only">模組 I：自建代理的架構基礎</span><span class="lang-en-only">Module I: Architecture of Self-Hosted Agents</span></h3>
+        <span class="mod-sub"><span class="lang-zh-only">章 1 – 章 3</span><span class="lang-en-only">Chapters 1 – 3</span></span>
+      </div>
+    </div>
+    <div class="chapter-grid">
+      <a href="chapters/chapter1.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 1</span>
+        <h3><span class="lang-zh-only">本地優先的典範轉移</span><span class="lang-en-only">The Paradigm Shift to Local</span></h3>
+        <p><span class="lang-zh-only">本地優先運算 · 隱私利益 · 閘道服務 · WebSocket 控制平面 · 硬體規格</span><span class="lang-en-only">Local-first computing · Privacy gains · Gateway service · WebSocket control plane · Hardware sizing</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter2.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 2</span>
+        <h3><span class="lang-zh-only">安裝與初始導引</span><span class="lang-en-only">Installation & Onboarding</span></h3>
+        <p><span class="lang-zh-only">Node.js / npm 環境 · 引導精靈 · 配對碼 · systemd / launchd 常駐服務</span><span class="lang-en-only">Node.js / npm setup · Onboarding wizard · Pairing codes · systemd / launchd persistence</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter3.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 3</span>
+        <h3><span class="lang-zh-only">連接你的通訊頻道</span><span class="lang-en-only">Connecting Your Channels</span></h3>
+        <p><span class="lang-zh-only">Telegram BotFather · WhatsApp / Signal 橋接 · Discord 與 Slack webhooks</span><span class="lang-en-only">Telegram BotFather · WhatsApp / Signal bridging · Discord & Slack webhooks</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Module II -->
+  <div class="module-section">
+    <div class="module-header">
+      <span class="mod-num">II</span>
+      <div>
+        <h3><span class="lang-zh-only">模組 II：核心能力與記憶系統</span><span class="lang-en-only">Module II: Core Capabilities & Memory</span></h3>
+        <span class="mod-sub"><span class="lang-zh-only">章 4 – 章 6</span><span class="lang-en-only">Chapters 4 – 6</span></span>
+      </div>
+    </div>
+    <div class="chapter-grid">
+      <a href="chapters/chapter4.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 4</span>
+        <h3><span class="lang-zh-only">記憶系統</span><span class="lang-en-only">The Memory System</span></h3>
+        <p><span class="lang-zh-only">Markdown 永續儲存 · 向量嵌入與本地 RAG · 上下文視窗管理</span><span class="lang-en-only">Markdown persistence · Vector embeddings & local RAG · Context window management</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter5.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 5</span>
+        <h3><span class="lang-zh-only">瀏覽器自動化</span><span class="lang-en-only">Browser Automation</span></h3>
+        <p><span class="lang-zh-only">Headless Chromium · Cookie 與 session · 網域白名單與安全邊界</span><span class="lang-en-only">Headless Chromium · Cookie & session handling · Domain allowlist & safety limits</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter6.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 6</span>
+        <h3><span class="lang-zh-only">檔案系統存取</span><span class="lang-en-only">File System Access</span></h3>
+        <p><span class="lang-zh-only">讀寫指令 · chroot 監牢與安全目錄 · PDF / 影像上傳分析</span><span class="lang-en-only">Read/write ops · chroot jails & safe dirs · PDF / image OCR analysis</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Module III -->
+  <div class="module-section">
+    <div class="module-header">
+      <span class="mod-num">III</span>
+      <div>
+        <h3><span class="lang-zh-only">模組 III：技能生態系與自動化</span><span class="lang-en-only">Module III: Skills & Automation</span></h3>
+        <span class="mod-sub"><span class="lang-zh-only">章 7 – 章 9</span><span class="lang-en-only">Chapters 7 – 9</span></span>
+      </div>
+    </div>
+    <div class="chapter-grid">
+      <a href="chapters/chapter7.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 7</span>
+        <h3><span class="lang-zh-only">技能生態系</span><span class="lang-en-only">The Skills Ecosystem</span></h3>
+        <p><span class="lang-zh-only">clawd install · 自製 skill · LLM 工具呼叫機制 (tool calling)</span><span class="lang-en-only">clawd install · Custom skills · LLM tool calling</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter8.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 8</span>
+        <h3><span class="lang-zh-only">主動式 Cron 任務</span><span class="lang-en-only">Proactive Cron Jobs</span></h3>
+        <p><span class="lang-zh-only">排程語意化 · 事件觸發 · 早報自動化</span><span class="lang-en-only">Natural-language scheduling · Event triggers · Daily briefings</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter9.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 9</span>
+        <h3><span class="lang-zh-only">整合模式</span><span class="lang-en-only">Integration Patterns</span></h3>
+        <p><span class="lang-zh-only">Google Calendar / iCal · IMAP/SMTP 信件分流 · Home Assistant 智慧家居</span><span class="lang-en-only">Google Calendar / iCal · IMAP/SMTP triage · Home Assistant smart home</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Module IV -->
+  <div class="module-section">
+    <div class="module-header">
+      <span class="mod-num">IV</span>
+      <div>
+        <h3><span class="lang-zh-only">模組 IV：資安與治理</span><span class="lang-en-only">Module IV: Security & Governance</span></h3>
+        <span class="mod-sub"><span class="lang-zh-only">章 10 – 章 12</span><span class="lang-en-only">Chapters 10 – 12</span></span>
+      </div>
+    </div>
+    <div class="chapter-grid">
+      <a href="chapters/chapter10.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 10</span>
+        <h3><span class="lang-zh-only">威脅模型</span><span class="lang-en-only">The Threat Model</span></h3>
+        <p><span class="lang-zh-only">指令注入 · 困惑代理人 (Confused Deputy) · 稽核日誌</span><span class="lang-en-only">Prompt injection · Confused Deputy · Audit logging</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter11.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 11</span>
+        <h3><span class="lang-zh-only">沙盒策略</span><span class="lang-en-only">Sandboxing Strategies</span></h3>
+        <p><span class="lang-zh-only">Docker 隔離 · 工具白名單 · Little Snitch / ufw 防火牆</span><span class="lang-en-only">Docker isolation · Tool allowlists · Little Snitch / ufw firewalls</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter12.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 12</span>
+        <h3><span class="lang-zh-only">存取控制</span><span class="lang-en-only">Access Control</span></h3>
+        <p><span class="lang-zh-only">DM 配對邀請制 · Admin / Guest 角色 · 加密的 API 金鑰金庫</span><span class="lang-en-only">DM-invite pairing · Admin / Guest roles · Encrypted API-key vault</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Module V -->
+  <div class="module-section">
+    <div class="module-header">
+      <span class="mod-num">V</span>
+      <div>
+        <h3><span class="lang-zh-only">模組 V：進階運維</span><span class="lang-en-only">Module V: Advanced Operations</span></h3>
+        <span class="mod-sub"><span class="lang-zh-only">章 13 – 章 16</span><span class="lang-en-only">Chapters 13 – 16</span></span>
+      </div>
+    </div>
+    <div class="chapter-grid">
+      <a href="chapters/chapter13.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 13</span>
+        <h3><span class="lang-zh-only">模型選擇與成本</span><span class="lang-en-only">Model Selection & Cost</span></h3>
+        <p><span class="lang-zh-only">路由器模式 · Ollama 本地 LLM · token 優化策略</span><span class="lang-en-only">Router mode · Ollama local LLMs · Token optimization</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter14.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 14</span>
+        <h3><span class="lang-zh-only">多代理協作工作流</span><span class="lang-en-only">Multi-Agent Workflows</span></h3>
+        <p><span class="lang-zh-only">專門化人格 · 任務交接協定 · 團隊閘道部署</span><span class="lang-en-only">Specialized personas · Handoff protocols · Team gateway deployment</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter15.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 15</span>
+        <h3><span class="lang-zh-only">除錯與維護</span><span class="lang-en-only">Debugging & Maintenance</span></h3>
+        <p><span class="lang-zh-only">Live Canvas 可視化 · 自動重試邏輯 · 備份到 S3/NAS</span><span class="lang-en-only">Live Canvas visualization · Auto-retry · Backups to S3/NAS</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+      <a href="chapters/chapter16.html" class="chapter-card">
+        <span class="ch-num">CHAPTER 16</span>
+        <h3><span class="lang-zh-only">面向未來</span><span class="lang-en-only">Future Proofing</span></h3>
+        <p><span class="lang-zh-only">通訊協定變更 · Molt 品牌更名 · 回饋開源社群</span><span class="lang-en-only">Protocol drift · Molt rebrand · Contributing back to open source</span></p>
+        <span class="status">● <span class="lang-zh-only">已上線</span><span class="lang-en-only">Available</span></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Appendices -->
+  <section class="section-card">
+    <div class="lang-zh-only">
+      <h2>附錄</h2>
+      <p>原書附帶五個快速查閱參考檔。本教材整理為線上版,方便上課時投影檢索。</p>
+    </div>
+    <div class="lang-en-only">
+      <h2>Appendices</h2>
+      <p>The book ships with five quick-reference appendices. They're collected here as an online cheat-sheet for in-class lookup.</p>
+    </div>
+    <div class="appendix-grid">
+      <a href="appendices/appendix-a.html" class="appendix-card">
+        <span class="app-num">APPENDIX A</span>
+        <h4><span class="lang-zh-only">config.yaml 預設參考</span><span class="lang-en-only">Default config.yaml Reference</span></h4>
+      </a>
+      <a href="appendices/appendix-b.html" class="appendix-card">
+        <span class="app-num">APPENDIX B</span>
+        <h4><span class="lang-zh-only">常用 Slash 指令對照表</span><span class="lang-en-only">Slash Command Cheat Sheet</span></h4>
+      </a>
+      <a href="appendices/appendix-c.html" class="appendix-card">
+        <span class="app-num">APPENDIX C</span>
+        <h4><span class="lang-zh-only">公開 Bot 資安加固清單</span><span class="lang-en-only">Security Hardening Checklist</span></h4>
+      </a>
+      <a href="appendices/appendix-d.html" class="appendix-card">
+        <span class="app-num">APPENDIX D</span>
+        <h4><span class="lang-zh-only">WebSocket 斷線故障排除</span><span class="lang-en-only">WebSocket Troubleshooting</span></h4>
+      </a>
+      <a href="appendices/appendix-e.html" class="appendix-card">
+        <span class="app-num">APPENDIX E</span>
+        <h4><span class="lang-zh-only">術語表 (Glossary)</span><span class="lang-en-only">Glossary of Terms</span></h4>
+      </a>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="lang-zh-only">
+      <h2>如何使用本教材</h2>
+      <ul>
+        <li>右上角可隨時切換 <strong>中 / 英</strong> 介面;語言選擇會記在你瀏覽器裡。</li>
+        <li>每章左側為「目錄錨點」,點選可滑動定位到對應段落。</li>
+        <li>章節底部的「自我評量」會從題庫隨機抽 10 題,點「重新抽題」可換新組合。</li>
+        <li>本書原作來源:Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em>, Temotec AI Academy (2026)。</li>
+        <li>本教材為「教學改編」,僅供修課同學線上自學與課堂討論使用。</li>
+      </ul>
+    </div>
+    <div class="lang-en-only">
+      <h2>How to Use</h2>
+      <ul>
+        <li>Toggle <strong>中 / English</strong> any time in the top-right; your choice persists in the browser.</li>
+        <li>Each chapter has a sticky sidebar with anchor links for quick navigation.</li>
+        <li>The quiz draws 10 random questions from the chapter bank — "Reshuffle" for a fresh set.</li>
+        <li>Source book: Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em>, Temotec AI Academy (2026).</li>
+        <li>This site is an instructional adaptation — strictly for enrolled students' self-study and class discussion.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">本互動教材改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em>, Temotec AI Academy (2026)。原書版權歸原作者所有,本網站內容為教學詮釋與課程練習,僅供本人線上教學使用。</span>
+      <span class="lang-en-only">Instructional adaptation based on Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em>, Temotec AI Academy (2026). The source book remains the copyright of its authors. This site contains independent teaching commentary and exercises for classroom use only.</span>
+    </p>
+  </div>
+</footer>
+
+<script src="assets/js/common.js"></script>
+</body>
+</html>

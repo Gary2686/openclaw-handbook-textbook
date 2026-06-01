@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.9 整合模式 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE III · CHAPTER 9</span>
+    <h1><span class="lang-zh-only">整合模式</span><span class="lang-en-only">Integration Patterns</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">行事曆、Email 分流、智慧家居 — 三類最常見的真實世界整合場景,以及共通的 OAuth 與授權設計。</span>
+      <span class="lang-en-only">Calendar, email triage, smart home — three of the most common real-world integrations and the OAuth/authorization patterns they share.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">行事曆整合 (OAuth)</span><span class="lang-en-only">Calendar (OAuth)</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">Email 智慧分流</span><span class="lang-en-only">Email triage</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">智慧家居 (Home Assistant)</span><span class="lang-en-only">Smart home</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 行事曆整合:OAuth 2.0 的優雅</span><span class="lang-en-only">1. Calendar Integration: OAuth 2.0 Done Right</span></h2>
+      <div class="lang-zh-only">
+        <p>連 Google Calendar 或 iCal 表面看是「裝個套件」,底層其實在做<strong>授權委派 (delegation)</strong>。傳統做法是把帳密交給代理人 — 但這會把「全部權限」也一併交出去。OAuth 2.0 提供了優雅的替代:</p>
+        <ol>
+          <li>使用者在瀏覽器登入 Google,Google 詢問「OpenClaw 想存取你的 Calendar (read & write events),同意嗎?」</li>
+          <li>使用者按同意 → Google 發給代理一張 <strong>access token</strong>(短時效)與 <strong>refresh token</strong>(長期)。</li>
+          <li>代理人只能用 token 做被授權的事。<strong>原密碼永遠不會經過代理</strong>。</li>
+          <li>使用者隨時可在 Google 後台「撤銷」這張授權,不用改密碼。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Connecting Google Calendar or iCal looks like "install a package," but underneath it's <strong>authorization delegation</strong>. The naive route — give the agent your password — also hands over <em>every</em> capability. OAuth 2.0 is the elegant alternative:</p>
+        <ol>
+          <li>User logs into Google in a browser; Google asks "OpenClaw wants Calendar read+write — approve?"</li>
+          <li>User clicks approve → Google issues an <strong>access token</strong> (short-lived) and a <strong>refresh token</strong> (long-lived).</li>
+          <li>The agent can only do what was approved. <strong>The password never touches the agent.</strong></li>
+          <li>The user can revoke that grant anytime from Google's console without changing the password.</li>
+        </ol>
+      </div>
+
+      <div class="arch-diagram">
+        <h4 style="margin-top:0">
+          <span class="lang-zh-only">🔐 OAuth 2.0 三角授權</span>
+          <span class="lang-en-only">🔐 The OAuth 2.0 triangle</span>
+        </h4>
+        <div class="arch-flow">
+          <div class="arch-node"><span class="arch-icon">🙋</span>
+            <span class="lang-zh-only">使用者</span><span class="lang-en-only">User</span>
+          </div>
+          <div class="arch-arrow">↔</div>
+          <div class="arch-node" style="border-color:#f59e0b;background:#fffbeb"><span class="arch-icon">🔐</span>
+            <span class="lang-zh-only">授權伺服器<br>(Google)</span><span class="lang-en-only">Authz server<br>(Google)</span>
+          </div>
+          <div class="arch-arrow">↔</div>
+          <div class="arch-node" style="border-color:#10b981;background:#ecfdf5"><span class="arch-icon">🦞</span>
+            <span class="lang-zh-only">代理 / OpenClaw</span><span class="lang-en-only">Agent / OpenClaw</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">設計觀念</span><span class="lang-en-only">Design insight</span></span>
+        <h4><span class="lang-zh-only">🪪 「授權」不等於「身份」</span><span class="lang-en-only">🪪 Authorization ≠ Authentication</span></h4>
+        <p>
+          <span class="lang-zh-only">OAuth 是<strong>授權 (Authorization)</strong> 協定,不是<strong>身份 (Authentication)</strong> 協定。它回答的是「這個應用可以做什麼?」而不是「它是誰?」。要做身份識別,通常使用 OAuth 之上的 <strong>OpenID Connect (OIDC)</strong>。誤用 OAuth 做登入是常見的安全漏洞來源,Google 在 2014 就為此特別寫過警告文件。</span>
+          <span class="lang-en-only">OAuth is <strong>authorization</strong>, not <strong>authentication</strong>. It answers "what may this app do?" not "who is it?" For identity, use <strong>OpenID Connect (OIDC)</strong> on top of OAuth. Misusing OAuth for login is a notorious source of security holes — Google published a 2014 advisory specifically warning about this.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. Email 智慧分流</span><span class="lang-en-only">2. Email Triage</span></h2>
+      <div class="lang-zh-only">
+        <p>Email 分流的目標是把「100 封未讀」變成「3 封要回」。代理人可以幫的事:</p>
+        <ul>
+          <li><strong>分類</strong>:行銷、社交、帳單、工作、家人,自動加標籤。</li>
+          <li><strong>摘要</strong>:過長的工作信先給一句話摘要。</li>
+          <li><strong>起草回信</strong>:依使用者語氣寫好草稿,等使用者按「送出」。</li>
+          <li><strong>歸檔垃圾</strong>:確認的廣告信直接送 Archive(不是刪除)。</li>
+        </ul>
+
+        <h3>三層分類權限策略</h3>
+      </div>
+      <div class="lang-en-only">
+        <p>Triage turns "100 unread" into "3 to actually reply." What the agent can do:</p>
+        <ul>
+          <li><strong>Classify</strong> — marketing, social, billing, work, family — auto-label.</li>
+          <li><strong>Summarize</strong> — long threads get a one-line synopsis.</li>
+          <li><strong>Draft replies</strong> — in your voice, ready for you to click Send.</li>
+          <li><strong>Archive spam</strong> — confirmed marketing → archive (never delete).</li>
+        </ul>
+
+        <h3>Three-tier permission strategy</h3>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">動作</span><span class="lang-en-only">Action</span></th>
+            <th><span class="lang-zh-only">代理自主執行?</span><span class="lang-en-only">Agent auto?</span></th>
+            <th><span class="lang-zh-only">原因</span><span class="lang-en-only">Why</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="lang-zh-only">加標籤、摘要</span><span class="lang-en-only">Labeling, summarizing</span></td>
+            <td>✅ <span class="lang-zh-only">是</span><span class="lang-en-only">Yes</span></td>
+            <td><span class="lang-zh-only">可逆,風險低</span><span class="lang-en-only">Reversible, low risk</span></td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">起草回信(draft)</span><span class="lang-en-only">Draft reply</span></td>
+            <td>✅ <span class="lang-zh-only">是</span><span class="lang-en-only">Yes</span></td>
+            <td><span class="lang-zh-only">未送出,使用者最後決定</span><span class="lang-en-only">Unsent — user has final say</span></td>
+          </tr>
+          <tr>
+            <td><span class="lang-zh-only">送出回信、刪除</span><span class="lang-en-only">Send / delete</span></td>
+            <td>⛔ <span class="lang-zh-only">否</span><span class="lang-en-only">No</span></td>
+            <td><span class="lang-zh-only">外部可見、不可逆,需 admin 確認</span><span class="lang-en-only">Externally visible + irreversible — admin confirms</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-tip">
+        <strong><span class="lang-zh-only">💡 永遠用 Archive 而非 Delete</span><span class="lang-en-only">💡 Always Archive, never Delete</span></strong>
+        <p><span class="lang-zh-only">即使代理判斷是垃圾信,執行的動作應是「Archive 並加 #ai-archived 標籤」,而不是 Delete。Archive 可逆,Delete 多半不可逆 — 一旦誤判,使用者沒有補救空間。</span>
+        <span class="lang-en-only">Even when the agent is confident a message is spam, the action should be "Archive + tag #ai-archived" — not Delete. Archive is reversible; Delete usually isn't. Misjudgments leave no escape route under Delete.</span></p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 智慧家居:Home Assistant 模式</span><span class="lang-en-only">3. Smart Home: The Home Assistant Pattern</span></h2>
+      <div class="lang-zh-only">
+        <p>Home Assistant 是開源智慧家居中樞,把各家品牌(Philips Hue、Apple HomeKit、Tuya、Zigbee)透過<strong>整合層 (integrations)</strong> 抽象成統一 API:每個裝置都是「<code>domain.entity</code>」(如 <code>light.living_room</code>)。代理人接 HA 後,只需學會三件事:</p>
+        <ol>
+          <li><strong>查狀態</strong>:<code>GET /api/states/light.living_room</code> → 回 on/off、亮度、色溫。</li>
+          <li><strong>呼叫服務</strong>:<code>POST /api/services/light/turn_on</code> 帶 <code>{ entity_id, brightness, color_temp }</code>。</li>
+          <li><strong>訂閱事件</strong>:WebSocket 訂閱狀態變化,讓代理對「門開了」這類事件即時反應。</li>
+        </ol>
+
+        <h3><span class="lang-zh-only">為什麼不直接接每家品牌的 API?</span><span class="lang-en-only">Why not integrate each brand directly?</span></h3>
+        <p>因為品牌會倒、API 會變。透過 HA 的<strong>抽象層</strong> (Abstraction Layer),你的代理只要學會一套介面,所有支援的裝置就都能用。換品牌不必改代理人邏輯,只要在 HA 內換 integration。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Home Assistant is the open-source smart-home hub. It abstracts Philips Hue, Apple HomeKit, Tuya, Zigbee, … through <strong>integrations</strong> into a unified API where every device is "<code>domain.entity</code>" (e.g. <code>light.living_room</code>). Once the agent talks to HA, it only learns three things:</p>
+        <ol>
+          <li><strong>Query state</strong>: <code>GET /api/states/light.living_room</code> → on/off, brightness, color temp.</li>
+          <li><strong>Call services</strong>: <code>POST /api/services/light/turn_on</code> with <code>{ entity_id, brightness, color_temp }</code>.</li>
+          <li><strong>Subscribe to events</strong>: a WebSocket stream lets the agent react in real time to "door opened" style events.</li>
+        </ol>
+
+        <h3>Why not call each brand's API directly?</h3>
+        <p>Because brands die and APIs drift. HA's <strong>abstraction layer</strong> means your agent learns one interface; every supported device just works. Swap brands → swap an HA integration, not your agent code.</p>
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🔌 萬國轉接頭</span><span class="lang-en-only">🔌 The universal travel adapter</span></h4>
+        <p>
+          <span class="lang-zh-only">出國旅遊不會買 20 種插頭線,而是帶一個「萬國轉接頭」— 不論是英規、歐規、日規,插頭一邊統一接萬國頭、另一邊接你原來的設備。Home Assistant 就是智慧家居的萬國轉接頭。代理人只要會接 HA 一面,所有品牌都會用。</span>
+          <span class="lang-en-only">Travelers don't carry 20 cables; they carry a universal adapter. UK, EU, JP — same adapter side facing the device. Home Assistant is that adapter for smart home. Your agent speaks one HA dialect; every brand becomes reachable.</span>
+        </p>
+      </div>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ 對「物理動作」維持 admin-only 與 confirm 流程</span><span class="lang-en-only">⚠ Keep "physical actions" admin-only with confirm</span></span>
+        <p><span class="lang-zh-only">關燈是低風險。但「開大門鎖」、「關閉警報系統」、「啟動瓦斯爐」屬於高物理風險動作。建議:</span>
+        <span class="lang-en-only">Turning off a light is low-risk. Unlocking the front door, disarming the alarm, or igniting a gas stove are high-physical-risk. Recommended:</span></p>
+        <ul>
+          <li><span class="lang-zh-only">高風險裝置列入 <code>require_admin_confirm</code> 清單</span><span class="lang-en-only">Mark high-risk devices as <code>require_admin_confirm</code></span></li>
+          <li><span class="lang-zh-only">所有動作寫入稽核日誌 (Ch.10)</span><span class="lang-en-only">Log every action to the audit log (Ch.10)</span></li>
+          <li><span class="lang-zh-only">夜間時段加額外驗證(避免半夜被誤觸發)</span><span class="lang-en-only">Add extra verification overnight to prevent accidental triggers</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">OAuth 2.0</span>:
+        <span class="lang-zh-only">標準的「授權委派」協定,讓 app 在不持有密碼的情況下取得有限的存取權限。</span>
+        <span class="lang-en-only">The standard authorization-delegation protocol that lets apps obtain scoped access without holding passwords.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">OpenID Connect (OIDC)</span>:
+        <span class="lang-zh-only">建構在 OAuth 之上的身份識別協定 — 用於「我是誰」而非「我能做什麼」。</span>
+        <span class="lang-en-only">An identity layer on top of OAuth — answers "who am I," not "what may I do."</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Access Token / Refresh Token</span>:
+        <span class="lang-zh-only">短時效的存取憑證 + 長期效用的補發憑證。</span>
+        <span class="lang-en-only">A short-lived access credential paired with a long-lived refresh credential.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Abstraction Layer</span>:
+        <span class="lang-zh-only">用統一介面隱藏底層差異的設計;Home Assistant 之於智慧家居即是其典範。</span>
+        <span class="lang-en-only">A design that hides downstream differences behind a unified interface — Home Assistant is the smart-home archetype.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter9" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter9-quiz.js"></script>
+</body>
+</html>

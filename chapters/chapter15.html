@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.15 除錯與維護 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE V · CHAPTER 15</span>
+    <h1><span class="lang-zh-only">除錯與維護</span><span class="lang-en-only">Debugging & Maintenance</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">看不見的代理行為最危險。Live Canvas 把推理過程「可視化」、Retry 邏輯把暫態失敗自我修復、Backup 讓資料逃過任何單點故障。</span>
+      <span class="lang-en-only">Invisible agent behavior is the most dangerous. Live Canvas visualizes reasoning, retry logic heals transient failures, and backups outrun any single point of failure.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">Live Canvas 可視化</span><span class="lang-en-only">Live Canvas</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">錯誤處理與重試</span><span class="lang-en-only">Error handling</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">備份與還原</span><span class="lang-en-only">Backups</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. Live Canvas:把推理過程可視化</span><span class="lang-en-only">1. Live Canvas: Visualizing Reasoning</span></h2>
+      <div class="lang-zh-only">
+        <p>代理人的決策鏈通常隱在「黑盒」裡 — 你只看到最終訊息,卻不知道它中途呼叫了哪些 tool、丟掉了哪些選項、為什麼選 A 不選 B。當代理出錯時,這個黑盒就是除錯的最大敵人。</p>
+        <p>Live Canvas 是一個 Web UI(localhost:7700),提供四個面板:</p>
+        <ol>
+          <li><strong>思考流</strong>:每輪 LLM 推理的內容(若模型啟用 thinking trace)。</li>
+          <li><strong>工具呼叫</strong>:每筆 tool_call 的 name、args、結果、耗時。</li>
+          <li><strong>記憶引用</strong>:RAG 取回的 chunks 與相似度。</li>
+          <li><strong>稽核時間軸</strong>:從接收訊息到產生回應的完整 timeline。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>An agent's decision chain usually hides inside a black box — you see the final message but not which tools ran, what was discarded, why A over B. When something goes wrong, that opacity is the debugger's worst enemy.</p>
+        <p>Live Canvas is a Web UI (localhost:7700) with four panels:</p>
+        <ol>
+          <li><strong>Reasoning stream</strong> — per-turn LLM thoughts (when thinking traces are enabled).</li>
+          <li><strong>Tool calls</strong> — each call's name, args, result, latency.</li>
+          <li><strong>Memory references</strong> — RAG chunks retrieved with similarity scores.</li>
+          <li><strong>Audit timeline</strong> — full receive → respond timeline.</li>
+        </ol>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">觀察哲學</span><span class="lang-en-only">Observability philosophy</span></span>
+        <h4><span class="lang-zh-only">📊 「Observability」的三大支柱</span><span class="lang-en-only">📊 The three pillars of Observability</span></h4>
+        <p>
+          <span class="lang-zh-only">SRE 領域的標準分類:Logs (日誌)、Metrics (指標)、Traces (追蹤)。代理人系統三者缺一不可:logs 告訴你「發生了什麼」、metrics 告訴你「多久發生一次 / 多嚴重」、traces 告訴你「為什麼這次發生」。Live Canvas 主要強化的是 traces 那一支柱。</span>
+          <span class="lang-en-only">The SRE-standard split: Logs, Metrics, Traces. None is optional for agent systems: logs tell what happened, metrics how often / how bad, traces why this particular case did. Live Canvas mostly strengthens the traces pillar.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 錯誤處理:重試與斷路器</span><span class="lang-en-only">2. Error Handling: Retry & Circuit Breaker</span></h2>
+      <div class="lang-zh-only">
+        <p>外部 API 偶爾會 503、network blip、rate-limited。三種標準錯誤處理模式:</p>
+        <ol>
+          <li><strong>Exponential Backoff Retry</strong>:第一次等 1s、第二次 2s、第三次 4s…,並加入<strong>抖動 (jitter)</strong> 防止所有 client 同時重試造成「驚群效應」(thundering herd)。</li>
+          <li><strong>Circuit Breaker</strong>:連續 N 次失敗後直接「跳閘」,後續呼叫立即失敗,過了冷卻時間才嘗試恢復 — 避免重試風暴拖垮上游。</li>
+          <li><strong>Dead-Letter Queue (DLQ)</strong>:重試耗盡後,把失敗訊息放進「死信佇列」,人工或事後處理,不阻塞主流。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>External APIs occasionally 503, blip, or rate-limit. Three standard patterns:</p>
+        <ol>
+          <li><strong>Exponential backoff retry</strong> — wait 1s, 2s, 4s, …, with <strong>jitter</strong> so all clients don't retry simultaneously (the "thundering herd").</li>
+          <li><strong>Circuit breaker</strong> — after N consecutive failures, trip open; immediate-fail subsequent calls; try to half-open after a cooldown. Prevents retry storms taking the upstream down.</li>
+          <li><strong>Dead-Letter Queue (DLQ)</strong> — once retries exhaust, park the message in a DLQ for manual or batch handling; don't block the main flow.</li>
+        </ol>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// Exponential backoff with jitter</span>
+<span class="c-key">async function</span> <span class="c-func">retry</span>(fn, max = 5) {
+  <span class="c-key">for</span> (<span class="c-key">let</span> i = 0; i &lt; max; i++) {
+    <span class="c-key">try</span> { <span class="c-key">return await</span> fn(); }
+    <span class="c-key">catch</span> (e) {
+      <span class="c-key">if</span> (i === max - 1) <span class="c-key">throw</span> e;
+      <span class="c-key">const</span> base = 1000 * 2 ** i;
+      <span class="c-key">const</span> jitter = Math.<span class="c-func">random</span>() * 250;
+      <span class="c-key">await new</span> Promise(r =&gt; setTimeout(r, base + jitter));
+    }
+  }
+}
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🔌 家裡的斷路器</span><span class="lang-en-only">🔌 The home breaker</span></h4>
+        <p>
+          <span class="lang-zh-only">家裡的電路斷路器 (circuit breaker) 在電流過大時直接「跳閘」,寧可一段時間沒電,也不讓火災發生。軟體斷路器一樣:看見服務一直失敗就先停手,別繼續砸請求過去把它徹底打死。等它自己恢復,再「半開」測試一下,確定沒事才完全合閘。</span>
+          <span class="lang-en-only">The breaker in your fuse box trips on excess current — better dark for a moment than a fire. Software circuit breakers do the same: once the upstream is clearly failing, stop hammering; wait a cooldown, half-open to test, then fully close when healthy again.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 備份:把代理人的「人格」搬走</span><span class="lang-en-only">3. Backups: Moving the Agent's "Personality"</span></h2>
+      <div class="lang-zh-only">
+        <p>代理人最值錢的不是程式,是<strong>累積的記憶</strong>:Markdown 對話檔、向量索引、技能、配置。它們合在一起構成「這個代理人是誰」。硬碟壞了一切歸零的代價極高,因此<strong>備份是非選擇性投資</strong>。</p>
+        <p>遵循經典 <strong>3-2-1 規則</strong>:</p>
+        <ul>
+          <li><strong>3</strong> 份備份(原始 + 兩份副本)</li>
+          <li><strong>2</strong> 種不同媒介(本地 SSD + 雲端 / NAS)</li>
+          <li><strong>1</strong> 份離線異地(火災、勒索時最後一線)</li>
+        </ul>
+
+        <h3><span class="lang-zh-only">技術選項對照</span><span class="lang-en-only">Tooling options</span></h3>
+      </div>
+      <div class="lang-en-only">
+        <p>The most valuable asset isn't code — it's the <strong>accumulated memory</strong>: Markdown chats, vector indices, skills, configs. Together they make "who this agent is." Disk loss = total loss. Backups are non-optional.</p>
+        <p>Follow the classic <strong>3-2-1 rule</strong>:</p>
+        <ul>
+          <li><strong>3</strong> copies (original + two backups)</li>
+          <li><strong>2</strong> media (local SSD + cloud / NAS)</li>
+          <li><strong>1</strong> offline, off-site (fire / ransomware insurance)</li>
+        </ul>
+
+        <h3>Tooling options</h3>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">工具</span><span class="lang-en-only">Tool</span></th>
+            <th><span class="lang-zh-only">適用</span><span class="lang-en-only">For</span></th>
+            <th><span class="lang-zh-only">特色</span><span class="lang-en-only">Feature</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>restic</code></td>
+            <td><span class="lang-zh-only">通用增量備份到 S3/SFTP</span><span class="lang-en-only">Generic incremental to S3/SFTP</span></td>
+            <td><span class="lang-zh-only">內建加密、去重、快照</span><span class="lang-en-only">Built-in encryption, dedupe, snapshots</span></td>
+          </tr>
+          <tr>
+            <td><code>borg</code></td>
+            <td><span class="lang-zh-only">本地 NAS / 自架伺服器</span><span class="lang-en-only">Local NAS / self-host</span></td>
+            <td><span class="lang-zh-only">壓縮率高、append-only 模式可防勒索</span><span class="lang-en-only">High compression, append-only for ransomware defense</span></td>
+          </tr>
+          <tr>
+            <td>Time Machine</td>
+            <td>macOS</td>
+            <td><span class="lang-zh-only">系統內建,適合非技術 admin</span><span class="lang-en-only">Built-in; great for non-technical admins</span></td>
+          </tr>
+          <tr>
+            <td>git + git-crypt</td>
+            <td><span class="lang-zh-only">Markdown 對話與設定檔</span><span class="lang-en-only">Markdown chats and configs</span></td>
+            <td><span class="lang-zh-only">每筆變更可追蹤、可 diff</span><span class="lang-en-only">Per-change diffable history</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ 備份未驗證 = 等於沒備份</span><span class="lang-en-only">⚠ Unverified backup = no backup</span></span>
+        <p><span class="lang-zh-only">至少每季手動跑一次「<strong>還原演習</strong>」:把備份恢復到測試機,確認能跑、檔案完整。Veritas 的調查顯示 50% 以上的企業「備份了但還原不成功」— 多半倒在 chain 中某個未測的環節。</span>
+        <span class="lang-en-only">At least quarterly, run a <strong>restore drill</strong>: bring the backup up on a test box and verify it actually runs. Veritas surveys show 50%+ of orgs "have backups that fail on restore" — usually one untested link breaks the chain.</span></p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Observability (3-pillar)</span>:
+        <span class="lang-zh-only">Logs / Metrics / Traces 三大可觀測支柱。</span>
+        <span class="lang-en-only">The three observability pillars: Logs, Metrics, Traces.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Exponential Backoff + Jitter</span>:
+        <span class="lang-zh-only">指數遞增等候時間並加入隨機抖動,避免驚群效應。</span>
+        <span class="lang-en-only">Geometrically growing waits plus random jitter, blocking thundering herd.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Circuit Breaker</span>:
+        <span class="lang-zh-only">連續失敗達閾值即跳閘,冷卻後半開測試,保護上游。</span>
+        <span class="lang-en-only">Trips open after N failures; half-opens after cooldown to test recovery; protects upstream.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">3-2-1 Backup Rule</span>:
+        <span class="lang-zh-only">3 份備份、2 種媒介、1 份離線異地。</span>
+        <span class="lang-en-only">3 copies, 2 media, 1 off-site.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter15" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter15-quiz.js"></script>
+</body>
+</html>

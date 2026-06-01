@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.16 面向未來 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE V · CHAPTER 16</span>
+    <h1><span class="lang-zh-only">面向未來</span><span class="lang-en-only">Future Proofing</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">把代理人寫得「能活下去」:適應協定變動、品牌更名、開源社群回饋的三條長期工程紀律。</span>
+      <span class="lang-en-only">Engineer the agent for the long haul: adapt to protocol drift, brand renaming, and open-source contribution.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">通訊協定漂移</span><span class="lang-en-only">Protocol drift</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">Molt 品牌更名</span><span class="lang-en-only">The Molt rebrand</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">回饋開源社群</span><span class="lang-en-only">Contributing back</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. 通訊協定漂移 (Protocol Drift)</span><span class="lang-en-only">1. Protocol Drift</span></h2>
+      <div class="lang-zh-only">
+        <p>WhatsApp 改 protobuf 結構、Discord 改 Gateway v11、Telegram 改 Bot API 版本 — 這些變動是常態而非例外。一個寫死了平台細節的代理人,平均 12 – 18 個月會有一次大規模重寫的痛苦。三項長期防護:</p>
+        <ol>
+          <li><strong>Adapter Pattern</strong>:每個通訊頻道對應一個 adapter,核心代理只認「Adapter 介面」。協定變動時只改 adapter,核心邏輯不動。</li>
+          <li><strong>End-to-End Smoke Test</strong>:CI 每天跑一次「真實對話」測試,涵蓋發訊、收訊、tool 呼叫的完整路徑。協定變動會在第一時間發現。</li>
+          <li><strong>Version Pinning + Stability Windows</strong>:對下游函式庫鎖版號,只在預定的維護視窗升級,並有 rollback 計畫。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>WhatsApp ships new protobufs, Discord rolls Gateway v11, Telegram updates the Bot API — drift is the norm. Agents that hard-code platform details face a major rewrite every 12 – 18 months. Three long-term protections:</p>
+        <ol>
+          <li><strong>Adapter pattern</strong> — one adapter per channel; the core agent only knows the adapter interface. Protocol changes hit only the adapter.</li>
+          <li><strong>End-to-end smoke tests</strong> — CI runs a "real conversation" daily, covering send / receive / tool call. Drift is caught instantly.</li>
+          <li><strong>Version pinning + stability windows</strong> — pin downstream libs; upgrade only in planned windows with a rollback plan.</li>
+        </ol>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">設計觀念</span><span class="lang-en-only">Design idea</span></span>
+        <h4><span class="lang-zh-only">⚓ Stable Core + Replaceable Edges</span><span class="lang-en-only">⚓ Stable Core + Replaceable Edges</span></h4>
+        <p>
+          <span class="lang-zh-only">這是 Cockburn (2005) 的 Hexagonal Architecture (六角形架構,又稱 Ports & Adapters) 的精神:把代理人的核心邏輯放在「六邊形中心」,所有外部互動透過 ports 與 adapters。換 Telegram 就換它的 adapter,核心邏輯一輩子不動。這也呼應 Ch.9 的 abstraction layer 原則。</span>
+          <span class="lang-en-only">This echoes Cockburn (2005)'s Hexagonal Architecture (a.k.a. Ports & Adapters): put core logic inside the hexagon; all I/O through ports + adapters. Swap Telegram = swap its adapter; the core never changes. Same spirit as Ch.9's abstraction layer.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 「Molt」品牌更名</span><span class="lang-en-only">2. The "Molt" Rebrand</span></h2>
+      <div class="lang-zh-only">
+        <p>原書透露專案會在未來逐步從 Clawdbot / Openclaw 過渡到 Moltbot / Molbook。對使用者最有感的是<strong>三類破壞性變動</strong>:</p>
+        <ol>
+          <li><strong>Binary 與設定路徑改名</strong>:<code>~/.clawd/</code> → <code>~/.molt/</code>。會提供自動遷移腳本,但要先停 daemon。</li>
+          <li><strong>CLI 指令前綴改名</strong>:<code>clawd install</code> → <code>molt install</code>。一段過渡期內舊指令仍能用,但會印「deprecation warning」。</li>
+          <li><strong>npm / pip 套件名改</strong>:<code>@clawd/sdk</code> → <code>@molt/sdk</code>。需要在自製 skill 的 package.json 更新。</li>
+        </ol>
+
+        <h3><span class="lang-zh-only">為什麼換名?</span><span class="lang-en-only">Why rename?</span></h3>
+        <p><span class="lang-zh-only">原書說的「Molt」其實是個雙關 — 它呼應龍蝦/螃蟹(claw)「脫殼成長」的生物學現象 (ecdysis)。在工程層面,鼓勵使用者把鎖死平台特性的「殼」每年蛻一次,讓內核更乾淨地活下去。</span>
+        <span class="lang-en-only">"Molt" is a pun — biologically, crustaceans (claws!) molt (ecdysis) to grow. Symbolically, it urges users to shed brittle, platform-coupled "shells" each year so the core grows cleaner.</span></p>
+      </div>
+      <div class="lang-en-only">
+        <p>The book hints the project will gradually shift from Clawdbot / Openclaw to Moltbot / Molbook. The user-facing impact lands in three breaking buckets:</p>
+        <ol>
+          <li><strong>Binary + config paths</strong>: <code>~/.clawd/</code> → <code>~/.molt/</code>. An auto-migration script ships, but stop the daemon first.</li>
+          <li><strong>CLI prefix</strong>: <code>clawd install</code> → <code>molt install</code>. Old commands keep working through a transition window with deprecation warnings.</li>
+          <li><strong>npm / pip names</strong>: <code>@clawd/sdk</code> → <code>@molt/sdk</code>. Update custom skill <code>package.json</code>.</li>
+        </ol>
+      </div>
+
+      <div class="callout callout-tip">
+        <strong><span class="lang-zh-only">💡 跨版本相容的工程準則</span><span class="lang-en-only">💡 Cross-version compatibility hygiene</span></strong>
+        <ul>
+          <li><span class="lang-zh-only">遵循 SemVer:Breaking 一定是 major bump (1.x → 2.x)</span><span class="lang-en-only">Follow SemVer — breaking changes require a major bump (1.x → 2.x)</span></li>
+          <li><span class="lang-zh-only">提供至少 6 個月的過渡期,舊 API 仍可用但 warn</span><span class="lang-en-only">≥ 6 month transition window where old APIs still work with warnings</span></li>
+          <li><span class="lang-zh-only">維護一份明確 migration guide,寫死所有需要改的地方</span><span class="lang-en-only">Ship an explicit migration guide enumerating every change point</span></li>
+          <li><span class="lang-zh-only">關鍵 API 寫 deprecation 表進 docs 與 OpenAPI spec</span><span class="lang-en-only">Mark deprecations in docs + OpenAPI spec for tooling support</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 回饋開源社群</span><span class="lang-en-only">3. Contributing Back</span></h2>
+      <div class="lang-zh-only">
+        <p>本地優先運動的底氣來自開源。當你做出新 skill 或修了 bug,回饋社群有<strong>三條合理路徑</strong>:</p>
+        <ol>
+          <li><strong>Issue 先行 (RFC)</strong>:大改動前先在 GitHub 開 issue 討論方向,避免做出社群不會採用的 PR。</li>
+          <li><strong>小而專注的 PR</strong>:一次只改一件事,描述「為何要改」與「如何測」。減少 maintainer 認知負擔。</li>
+          <li><strong>新 skill 上 registry</strong>:走 <code>clawd skills publish</code> 流程,附 README、tests、demo。</li>
+        </ol>
+
+        <h3><span class="lang-zh-only">寫好 PR 描述的 3-段公式</span><span class="lang-en-only">The 3-block PR description formula</span></h3>
+      </div>
+      <div class="lang-en-only">
+        <p>Local-first depends on open source. When you build a new skill or fix a bug, three reasonable contribution paths:</p>
+        <ol>
+          <li><strong>Issue first (RFC)</strong> — open a GitHub issue before a big change; avoid building PRs the community won't merge.</li>
+          <li><strong>Small focused PR</strong> — one concern per PR; explain "why" and "how tested." Reduce reviewer cognitive load.</li>
+          <li><strong>Publish new skills to the registry</strong> — via <code>clawd skills publish</code> with README, tests, demo.</li>
+        </ol>
+
+        <h3>The 3-block PR description formula</h3>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">## What</span>
+<span class="c-comment"># 改了什麼 — 一兩句,聚焦在「行為改變」</span>
+Add 'weather-forecast' tool that fetches 3-day forecast.
+
+<span class="c-comment">## Why</span>
+<span class="c-comment"># 為什麼需要 — 引用 issue / 使用者反饋</span>
+Closes #142 — users want forecast (not just current weather).
+
+<span class="c-comment">## How tested</span>
+<span class="c-comment"># 如何驗證 — 列出測試與手動演示</span>
+- Added unit tests in `tests/weather.spec.js`
+- Manual: ran `clawd ask "weather tomorrow Taipei?"` ✓
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🛍 共有花園的規矩</span><span class="lang-en-only">🛍 The community garden code</span></h4>
+        <p>
+          <span class="lang-zh-only">開源 repo 就像社區共有花園。誰都可以種一棵樹,但不會有人歡迎「沒打招呼就把別人花圃挖了種仙人掌」的鄰居。Issue 先行 = 先在公布欄貼「我想在 D 區種棵櫻花,週末動工」。小 PR = 一次只動一個花圃,不要連籬笆都拆了。</span>
+          <span class="lang-en-only">An open-source repo is a community garden. Anyone can plant a tree — but no one welcomes the neighbor who silently rips out someone else's bed for cacti. Issue-first = posting on the bulletin board "planning a cherry tree in plot D this weekend." Small PRs = touching one plot at a time, not tearing down the fences.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Protocol Drift</span>:
+        <span class="lang-zh-only">平台不定時變動通訊協定,迫使整合層跟著改寫的現象。</span>
+        <span class="lang-en-only">Periodic platform-protocol changes that force integration layers to be rewritten.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Hexagonal Architecture (Ports & Adapters)</span>:
+        <span class="lang-zh-only">Cockburn (2005) 提出的「核心穩定 + 邊緣可換」設計。</span>
+        <span class="lang-en-only">Cockburn (2005)'s "stable core + replaceable edges" pattern.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">SemVer</span>:
+        <span class="lang-zh-only">語意化版本號 MAJOR.MINOR.PATCH:Breaking 必須 major bump。</span>
+        <span class="lang-en-only">Semantic Versioning MAJOR.MINOR.PATCH — breaking changes require a major bump.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Deprecation Window</span>:
+        <span class="lang-zh-only">舊 API 保留可用、發出警告的過渡期,讓使用者有時間遷移。</span>
+        <span class="lang-en-only">A transition window during which old APIs still work with warnings, giving users time to migrate.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter16" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter16-quiz.js"></script>
+</body>
+</html>

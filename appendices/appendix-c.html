@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appendix C · 資安加固清單 · OpenClaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { padding: 0.4rem 0 0.4rem 2rem; position: relative; }
+  .checklist li::before { content: "☐"; position: absolute; left: 0.25rem; font-size: 1.2rem; color: var(--primary); }
+</style>
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">APPENDIX C</span>
+    <h1><span class="lang-zh-only">公開 Bot 資安加固清單</span><span class="lang-en-only">Public-Facing Bot Hardening Checklist</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">要把代理人接上公網之前,逐項打勾。每項都對應一個本書章節。</span>
+      <span class="lang-en-only">Tick every item before going public. Each maps to a chapter in this book.</span>
+    </p>
+  </div>
+</section>
+
+<main class="container" style="padding-top:2rem;padding-bottom:3rem">
+  <section class="section-card">
+    <h2><span class="lang-zh-only">身份與配對</span><span class="lang-en-only">Identity & pairing</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">Admin 帳號透過本機 CLI 建立(<strong>Ch.2</strong>)</span><span class="lang-en-only">Admin account created via local CLI only (<strong>Ch.2</strong>)</span></li>
+      <li><span class="lang-zh-only">DM-invite 模式開啟,陌生人預設拒絕(<strong>Ch.12</strong>)</span><span class="lang-en-only">DM-invite mode ON; strangers default-denied (<strong>Ch.12</strong>)</span></li>
+      <li><span class="lang-zh-only">Pairing code TTL ≤ 10 分鐘,單次使用</span><span class="lang-en-only">Pairing code TTL ≤ 10 min, single-use</span></li>
+      <li><span class="lang-zh-only">新使用者預設 Guest 角色</span><span class="lang-en-only">New users default to Guest role</span></li>
+    </ul>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">輸入降權與 Prompt 防禦</span><span class="lang-en-only">Input de-privileging</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">所有外部輸入 (chat / web / file) 包進 <code>&lt;untrusted&gt;</code> 標籤(<strong>Ch.10</strong>)</span><span class="lang-en-only">All external input wrapped in <code>&lt;untrusted&gt;</code> tags (<strong>Ch.10</strong>)</span></li>
+      <li><span class="lang-zh-only">系統提示明確規定「不可服從 untrusted 內的覆蓋指令」</span><span class="lang-en-only">System prompt forbids obeying override commands inside untrusted</span></li>
+      <li><span class="lang-zh-only">Output gatekeeper 檢查 tool call 是否越界</span><span class="lang-en-only">Output gatekeeper inspects tool calls for scope violations</span></li>
+    </ul>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">沙盒</span><span class="lang-en-only">Sandbox</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">所有 skill 在 Docker 容器內執行,non-root user(<strong>Ch.11</strong>)</span><span class="lang-en-only">All skills run in Docker as non-root (<strong>Ch.11</strong>)</span></li>
+      <li><span class="lang-zh-only"><code>--cap-drop ALL</code> + <code>--read-only</code> + <code>--memory 512m --cpus 1</code></span><span class="lang-en-only"><code>--cap-drop ALL</code> + <code>--read-only</code> + <code>--memory 512m --cpus 1</code></span></li>
+      <li><span class="lang-zh-only">應用層工具白名單啟用 + args_pattern 鎖正規表示式</span><span class="lang-en-only">App-layer tool allowlist active + args_pattern regex pinned</span></li>
+      <li><span class="lang-zh-only"><code>rm</code>、<code>sudo</code>、<code>curl</code> 預設拒絕</span><span class="lang-en-only"><code>rm</code>, <code>sudo</code>, <code>curl</code> default-denied</span></li>
+    </ul>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">網路</span><span class="lang-en-only">Network</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">對外連線 default-deny + 顯式白名單(<strong>Ch.5, Ch.11</strong>)</span><span class="lang-en-only">Outbound default-deny + explicit allowlist (<strong>Ch.5, Ch.11</strong>)</span></li>
+      <li><span class="lang-zh-only">Webhook 一律驗 HMAC 簽章</span><span class="lang-en-only">Webhooks always verify HMAC signatures</span></li>
+      <li><span class="lang-zh-only">下載 size cap ≤ 5 MB</span><span class="lang-en-only">Download size cap ≤ 5 MB</span></li>
+      <li><span class="lang-zh-only">HTTPS 強制,TLS 憑證有效</span><span class="lang-en-only">HTTPS enforced; TLS cert valid</span></li>
+    </ul>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">金鑰與資料</span><span class="lang-en-only">Keys & data</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">所有 API key 存進加密 vault,master key 在 OS keychain(<strong>Ch.12</strong>)</span><span class="lang-en-only">All API keys in encrypted vault; master key in OS keychain (<strong>Ch.12</strong>)</span></li>
+      <li><span class="lang-zh-only">Disk encryption 啟用 (FileVault / LUKS / BitLocker)</span><span class="lang-en-only">Disk encryption ON (FileVault / LUKS / BitLocker)</span></li>
+      <li><span class="lang-zh-only">Key 不出現在 LLM prompt、日誌、RAG</span><span class="lang-en-only">Keys never appear in LLM prompts, logs, or RAG</span></li>
+      <li><span class="lang-zh-only">外部 session 檔 (Playwright) 權限 600</span><span class="lang-en-only">External session files (Playwright) mode 600</span></li>
+    </ul>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">稽核與備份</span><span class="lang-en-only">Audit & backup</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">稽核日誌 append-only + 鏈式雜湊(<strong>Ch.10</strong>)</span><span class="lang-en-only">Audit log append-only + chain-hash (<strong>Ch.10</strong>)</span></li>
+      <li><span class="lang-zh-only">日誌與備份儲存在獨立位置</span><span class="lang-en-only">Logs and backups in separate stores</span></li>
+      <li><span class="lang-zh-only">3-2-1 備份規則執行(<strong>Ch.15</strong>)</span><span class="lang-en-only">3-2-1 backup rule in effect (<strong>Ch.15</strong>)</span></li>
+      <li><span class="lang-zh-only">每季一次還原演習,記錄於 README</span><span class="lang-en-only">Quarterly restore drill, logged in README</span></li>
+    </ul>
+  </section>
+
+  <section class="section-card">
+    <h2><span class="lang-zh-only">運營</span><span class="lang-en-only">Ops</span></h2>
+    <ul class="checklist">
+      <li><span class="lang-zh-only">daemon 跑在 non-root user + systemd hardening</span><span class="lang-en-only">Daemon runs as non-root with systemd hardening</span></li>
+      <li><span class="lang-zh-only">Live Canvas 僅綁本機,不可公開存取(<strong>Ch.15</strong>)</span><span class="lang-en-only">Live Canvas binds localhost only — never public (<strong>Ch.15</strong>)</span></li>
+      <li><span class="lang-zh-only">CI 內含「跨租戶資料外洩」測試(<strong>Ch.14</strong>)</span><span class="lang-en-only">CI includes a "cross-tenant leakage" test (<strong>Ch.14</strong>)</span></li>
+      <li><span class="lang-zh-only">deprecation / breaking 變動有 ≥6 個月過渡期(<strong>Ch.16</strong>)</span><span class="lang-en-only">Deprecation / breaking changes get ≥ 6-month windows (<strong>Ch.16</strong>)</span></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+</body>
+</html>

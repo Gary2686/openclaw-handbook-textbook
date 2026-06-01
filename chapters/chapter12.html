@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.12 存取控制 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE IV · CHAPTER 12</span>
+    <h1><span class="lang-zh-only">存取控制</span><span class="lang-en-only">Access Control</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">DM 邀請制、Admin / Guest 角色、加密金鑰金庫 — 把代理人的「誰能用」「能用多少」做成第一原則。</span>
+      <span class="lang-en-only">DM-invite pairing, Admin/Guest roles, encrypted key vaults — making "who can use" and "how much" first-class invariants.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">DM 配對 (邀請制)</span><span class="lang-en-only">DM-invite pairing</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">角色分層</span><span class="lang-en-only">Role tiers</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">API 金鑰金庫</span><span class="lang-en-only">API key vault</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. DM 配對(嚴格邀請制)</span><span class="lang-en-only">1. DM-Invite Pairing</span></h2>
+      <div class="lang-zh-only">
+        <p>很多公開 bot 接受任何陌生人對話,代價是<strong>所有陌生人的攻擊面</strong>。OpenClaw 採相反策略:<strong>預設拒絕</strong>,只有手持有效邀請碼的對話對象才會被認可。</p>
+        <p>三層邊界:</p>
+        <ol>
+          <li><strong>未配對者</strong>:bot 收到訊息只回「您尚未配對」,不執行任何 tool。</li>
+          <li><strong>持有效配對碼</strong>:把對方加入<strong>待審清單</strong>,admin 在 telegram 收到通知,點「核准」才綁定。</li>
+          <li><strong>已綁定</strong>:依角色 (Admin / Guest) 賦予不同範圍。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Many public bots accept any stranger — and inherit the attack surface of all strangers. OpenClaw inverts that: <strong>default-deny</strong> — only chats holding a valid invite are recognized.</p>
+        <p>Three boundaries:</p>
+        <ol>
+          <li><strong>Unpaired</strong>: the bot replies "you're not paired" and runs no tools.</li>
+          <li><strong>Holds a valid pairing code</strong>: added to a <strong>pending list</strong>; admin receives a Telegram notification and clicks Approve to bind.</li>
+          <li><strong>Bound</strong>: given a role-based capability scope.</li>
+        </ol>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">設計觀念</span><span class="lang-en-only">Design insight</span></span>
+        <h4><span class="lang-zh-only">🚪 一個門 + 一個門僮</span><span class="lang-en-only">🚪 One door, one greeter</span></h4>
+        <p>
+          <span class="lang-zh-only">DM-invite 等於把代理人放在「上鎖的門後」+ 一個門僮 (admin)。門僮看到不認識的訪客就要本人點頭才放行。比起公開 bot 開放給網路,這把信任邊界縮到「你認識的人」。</span>
+          <span class="lang-en-only">DM-invite puts the agent behind a locked door with a greeter (admin). Unknown visitors require an explicit nod. Compared to a public bot open to the internet, the trust boundary shrinks to "people you know."</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 角色分層:Admin / Guest</span><span class="lang-en-only">2. Role Tiers: Admin / Guest</span></h2>
+      <div class="lang-zh-only">
+        <p>OpenClaw 採最小角色集合 — 多數家用情境只需兩級:</p>
+      </div>
+      <div class="lang-en-only">
+        <p>OpenClaw uses the smallest possible role set — most home setups only need two tiers:</p>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th><span class="lang-zh-only">角色</span><span class="lang-en-only">Role</span></th>
+            <th><span class="lang-zh-only">可做</span><span class="lang-en-only">Can do</span></th>
+            <th><span class="lang-zh-only">不可做</span><span class="lang-en-only">Cannot do</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Admin</strong></td>
+            <td><span class="lang-zh-only">所有 skill、確認破壞性動作、邀請新使用者、查稽核日誌</span><span class="lang-en-only">All skills, confirm destructive actions, invite users, read audit logs</span></td>
+            <td><span class="lang-zh-only">(無限制 — 故僅一位)</span><span class="lang-en-only">(no limit — hence only one)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Guest</strong></td>
+            <td><span class="lang-zh-only">問問題、查天氣、設定個人提醒</span><span class="lang-en-only">Ask questions, weather lookups, set personal reminders</span></td>
+            <td><span class="lang-zh-only">不能寄 admin 信、不能動 admin 資產、不能呼叫破壞性 tool</span><span class="lang-en-only">No admin email, no admin assets, no destructive tools</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3><span class="lang-zh-only">為什麼<em>不</em>採 RBAC / ABAC 等複雜方案?</span><span class="lang-en-only">Why <em>not</em> RBAC / ABAC?</span></h3>
+      <div class="lang-zh-only">
+        <p>企業 IAM 系統如 RBAC(Role-Based)、ABAC(Attribute-Based)、ReBAC(Relationship-Based)在大型組織有用,但對「一家四口 + 偶有訪客」過度工程化。經驗法則:<strong>當你只能寫 1 條規則時,就別寫 100 條</strong>。OpenClaw 把複雜度藏在「角色 → 能力清單」這張小表裡,維護成本最低。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>Enterprise IAM (RBAC, ABAC, ReBAC) shines at scale, but is over-engineered for "a family of four with occasional guests." Rule of thumb: <strong>if you only need one rule, don't write a hundred</strong>. OpenClaw keeps complexity in a tiny "role → capability list" table — cheapest to maintain.</p>
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. API 金鑰金庫:加密儲存</span><span class="lang-en-only">3. API Key Vault: Encrypted Storage</span></h2>
+      <div class="lang-zh-only">
+        <p>代理人手上常累積數十個 API key (Anthropic、OpenAI、Stripe、Google、Telegram bot token…)。 <strong>絕對不能</strong>:</p>
+        <ul>
+          <li>明文寫在 <code>config.yaml</code>。</li>
+          <li>放進 git 倉庫 (即使 .gitignore 也可能誤推)。</li>
+          <li>用環境變數明文存在 <code>~/.bashrc</code>。</li>
+        </ul>
+        <p>實務做法是<strong>金庫 (Vault) 模式</strong>:</p>
+        <ol>
+          <li>所有 key 統一寫到「加密容器」(SQLCipher、age 加密檔、HashiCorp Vault)。</li>
+          <li>解密金鑰來自<strong>作業系統 keychain</strong>:macOS Keychain、Linux Secret Service、Windows Credential Manager。</li>
+          <li>daemon 啟動時向 OS keychain 索取 master key,解開金庫,把 key 留在記憶體中。</li>
+          <li>關閉 daemon → 記憶體清空,金庫回到加密狀態。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>An agent typically accumulates dozens of API keys (Anthropic, OpenAI, Stripe, Google, Telegram tokens…). <strong>Never</strong>:</p>
+        <ul>
+          <li>Store them plaintext in <code>config.yaml</code>.</li>
+          <li>Commit to git (even with .gitignore — accidents happen).</li>
+          <li>Inline as plaintext env vars in <code>~/.bashrc</code>.</li>
+        </ul>
+        <p>The standard is the <strong>Vault pattern</strong>:</p>
+        <ol>
+          <li>All keys live inside an "encrypted container" (SQLCipher, age-encrypted file, HashiCorp Vault).</li>
+          <li>The decryption key comes from the <strong>OS keychain</strong>: macOS Keychain, Linux Secret Service, Windows Credential Manager.</li>
+          <li>On startup the daemon asks the OS keychain for the master key, unlocks the vault, holds keys in memory.</li>
+          <li>On shutdown memory wipes; vault returns to encrypted state.</li>
+        </ol>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// pseudo-code</span>
+<span class="c-key">const</span> master = <span class="c-key">await</span> osKeychain.<span class="c-func">get</span>(<span class="c-string">'openclaw.master'</span>);
+<span class="c-key">const</span> vault = <span class="c-key">await</span> sqlcipher.<span class="c-func">open</span>(<span class="c-string">'./vault.db'</span>, master);
+<span class="c-key">const</span> anthropicKey = <span class="c-key">await</span> vault.<span class="c-func">get</span>(<span class="c-string">'anthropic.api_key'</span>);
+<span class="c-comment">// 使用後不要 console.log,亦不要寫進 RAG 索引</span>
+      </div>
+
+      <div class="warn-box">
+        <span class="warn-label"><span class="lang-zh-only">⚠ 不要讓 LLM 看到 key 本身</span><span class="lang-en-only">⚠ Never expose the key to the LLM itself</span></span>
+        <p>
+          <span class="lang-zh-only">key 應在「daemon 行程層」由程式碼直接附加到 HTTP 標頭,<strong>不要</strong>讓 LLM 在 prompt 裡看到 key 字串。否則:1) 日誌或 RAG 可能意外收錄;2) 模型可能在某個對話中「自願」說出來;3) 攻擊者透過 prompt injection 誘導模型回顯。</span>
+          <span class="lang-en-only">Keys should be attached to HTTP headers in code at the daemon layer; <strong>never</strong> let the LLM see the key string in the prompt. Otherwise: (1) logs or RAG may inadvertently capture them; (2) the model may volunteer them in some turn; (3) prompt injection can coax the model to echo them back.</span>
+        </p>
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🔐 主鑰匙鎖在保險箱,保險箱密碼鎖在你腦袋裡</span><span class="lang-en-only">🔐 Master key in a safe; safe code in your head</span></h4>
+        <p>
+          <span class="lang-zh-only">每張 API key 是「房間鑰匙」,放在「保險箱 (vault.db)」裡。保險箱的「總密碼 (master key)」由 OS keychain (相當於只有你能打開的腦袋) 保管。沒有 master key,vault.db 即使被偷也只是密文。代理人只在「需要打開房間」那一瞬間取出對應的鑰匙。</span>
+          <span class="lang-en-only">Each API key is a room key, kept in a safe (vault.db). The safe's master code lives in the OS keychain — basically your head, only you can open it. Without the master, a stolen vault.db is just ciphertext. The agent pulls just the key needed at the moment it needs to "open the door."</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Default Deny</span>:
+        <span class="lang-zh-only">所有未經明確授權的對話一律拒絕,DM-invite 即此原則具體化。</span>
+        <span class="lang-en-only">Anything not explicitly authorized is denied — DM-invite is this principle made concrete.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Vault Pattern</span>:
+        <span class="lang-zh-only">把所有 secret 集中存於加密容器,主金鑰由 OS keychain 保管。</span>
+        <span class="lang-en-only">Centralize all secrets in an encrypted container; the master key sits in the OS keychain.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">RBAC / ABAC / ReBAC</span>:
+        <span class="lang-zh-only">三種企業級存取控制模型 — 對家用代理通常過度工程化。</span>
+        <span class="lang-en-only">Three enterprise access-control models — usually over-engineered for home agents.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">OS Keychain</span>:
+        <span class="lang-zh-only">macOS Keychain / Linux Secret Service / Windows Credential Manager 等,負責保管使用者 secret。</span>
+        <span class="lang-en-only">macOS Keychain / Linux Secret Service / Windows Credential Manager — OS-managed secret stores.</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter12" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter12-quiz.js"></script>
+</body>
+</html>

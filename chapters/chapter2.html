@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch.2 安裝與初始導引 · OpenClaw 互動教材</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="lang-zh">
+
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="site-title">
+      <span>🦞</span>
+      <span class="lang-zh-only">OpenClaw 互動教材</span>
+      <span class="lang-en-only">OpenClaw Interactive</span>
+    </a>
+    <div class="lang-toggle">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="chapter-hero">
+  <div class="container">
+    <span class="ch-num">MODULE I · CHAPTER 2</span>
+    <h1><span class="lang-zh-only">安裝與初始導引</span><span class="lang-en-only">Installation & Onboarding</span></h1>
+    <p class="subtitle">
+      <span class="lang-zh-only">從零開始把 Clawd Daemon 跑起來:Node.js 環境準備、引導精靈、配對碼、systemd / launchd 開機自啟。</span>
+      <span class="lang-en-only">Bring the Clawd daemon up from zero: prepare Node.js, run the onboarding wizard, generate pairing codes, and configure systemd / launchd for persistence.</span>
+    </p>
+  </div>
+</section>
+
+<div class="chapter-layout">
+  <aside class="chapter-toc">
+    <h4><span class="lang-zh-only">本章目錄</span><span class="lang-en-only">Outline</span></h4>
+    <ol>
+      <li><a href="#sec1"><span class="lang-zh-only">Node.js 與 npm 環境</span><span class="lang-en-only">Node.js & npm</span></a></li>
+      <li><a href="#sec2"><span class="lang-zh-only">引導精靈與配對碼</span><span class="lang-en-only">Wizard & Pairing</span></a></li>
+      <li><a href="#sec3"><span class="lang-zh-only">服務常駐 (systemd / launchd)</span><span class="lang-en-only">Service Persistence</span></a></li>
+      <li><a href="#sec4"><span class="lang-zh-only">關鍵術語</span><span class="lang-en-only">Key Terms</span></a></li>
+      <li><a href="#quiz"><span class="lang-zh-only">自我評量</span><span class="lang-en-only">Self-Quiz</span></a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section id="sec1" class="section-card">
+      <h2><span class="lang-zh-only">1. Node.js 與 npm 環境</span><span class="lang-en-only">1. Node.js & npm Environment</span></h2>
+      <div class="lang-zh-only">
+        <p>Clawd Daemon 是用 Node.js 撰寫的常駐服務。Node.js 是<strong>建構在 V8 引擎上的 JavaScript 執行環境</strong>,把瀏覽器裡的語言搬到伺服器端;npm 則是它的官方套件管理器,管理「<code>node_modules</code>」資料夾下成千上萬的相依套件。</p>
+        <p>典型的安裝流程有兩條路:</p>
+        <ul>
+          <li><strong>系統套件管理員</strong>:macOS 用 <code>brew install node</code>、Debian 用 <code>apt install nodejs npm</code>。簡單,但更新慢。</li>
+          <li><strong>版本管理器 (nvm / fnm / volta)</strong>:推薦做法。可以在同一台機器上同時保留多個版本,並用 <code>.nvmrc</code> 固定專案版本。</li>
+        </ul>
+        <p>本課程要求 <strong>Node.js LTS 20 或更新</strong>,因為較新的 ES 模組與 <code>fetch</code> 內建已是標準特性。</p>
+      </div>
+      <div class="lang-en-only">
+        <p>The Clawd daemon is a Node.js long-running service. Node.js is <strong>a JavaScript runtime built on the V8 engine</strong>, taking the browser language to the server side; npm is its official package manager that handles the thousands of dependencies inside <code>node_modules/</code>.</p>
+        <p>Two common install paths:</p>
+        <ul>
+          <li><strong>System package manager</strong>: <code>brew install node</code> on macOS, <code>apt install nodejs npm</code> on Debian. Simple, but slow to update.</li>
+          <li><strong>Version manager (nvm / fnm / volta)</strong>: the recommended path. Keeps multiple versions side by side; locks per-project versions via <code>.nvmrc</code>.</li>
+        </ul>
+        <p>This course assumes <strong>Node.js LTS 20 or newer</strong>, where modern ES modules and built-in <code>fetch</code> are standard.</p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment"># 安裝 nvm 並切換到 Node 20 LTS / Install nvm and switch to Node 20 LTS</span>
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+nvm install 20
+nvm use 20
+node -v  <span class="c-comment"># 應顯示 v20.x.x</span>
+npm -v
+      </div>
+
+      <div class="analogy-box">
+        <span class="analogy-label"><span class="lang-zh-only">生活化比喻</span><span class="lang-en-only">Lay analogy</span></span>
+        <h4><span class="lang-zh-only">🍳 廚房裡的瓦斯爐</span><span class="lang-en-only">🍳 The kitchen stove</span></h4>
+        <p>
+          <span class="lang-zh-only">Node.js 就像「瓦斯爐」— 它本身不做菜,但所有 JavaScript 食譜 (套件) 都要在它上面煮。npm 是「冰箱與食材總管」— 你說一句 <code>npm install</code>,它就把食譜要用的所有食材都搬進廚房。版本管理器 (nvm) 則是「可以同時擁有兩座爐 (Node 18、Node 20)」,讓不同食譜各用各的爐火。</span>
+          <span class="lang-en-only">Node.js is the stove — it doesn't cook on its own, but every JavaScript recipe (package) needs it to run. npm is the fridge-and-pantry manager — say <code>npm install</code> and it loads every ingredient the recipe needs. nvm is having two stoves side by side (Node 18, Node 20) so different recipes can run on their own burner.</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="sec2" class="section-card">
+      <h2><span class="lang-zh-only">2. 引導精靈 (Onboarding Wizard) 與配對碼</span><span class="lang-en-only">2. The Onboarding Wizard & Pairing Codes</span></h2>
+      <div class="lang-zh-only">
+        <p>第一次啟動 daemon 時,會進入「<strong>引導精靈</strong>」流程。它要做四件事:</p>
+        <ol>
+          <li>建立<strong>管理員 (admin) 使用者</strong>:把你綁定為唯一可以下「破壞性指令」的人。</li>
+          <li>建立<strong>加密金鑰</strong>:用來保護未來的 API 金鑰與配對碼。</li>
+          <li>產生<strong>配對碼 (Pairing Code)</strong>:供你的第一個前端 (Telegram bot 或 CLI) 認證。</li>
+          <li>選擇<strong>預設模型路由</strong>:你要 Claude、GPT 或本地 Ollama 為主?</li>
+        </ol>
+        <p><strong>配對碼</strong>是 OpenClaw 強制採用的「DM 邀請制」第一張票卷。它必須具備三個特性:</p>
+        <ul>
+          <li><strong>單次有效</strong>(One-Time Use):使用後立即失效,防止重放。</li>
+          <li><strong>時效短</strong>(TTL ≤ 10 分鐘):過期就失效。</li>
+          <li><strong>頻寬窄</strong>:長度短、可朗讀,但熵足夠抵抗暴力破解(常見:8 位 base32)。</li>
+        </ul>
+      </div>
+      <div class="lang-en-only">
+        <p>The first daemon boot enters an <strong>onboarding wizard</strong>. It does four things:</p>
+        <ol>
+          <li>Creates the <strong>admin user</strong> — binds you as the only person allowed to issue destructive commands.</li>
+          <li>Generates an <strong>encryption key</strong> to protect future API keys and pairing codes.</li>
+          <li>Issues a <strong>pairing code</strong> for your first front-end (Telegram bot or CLI) to authenticate with.</li>
+          <li>Lets you pick the <strong>default model route</strong> — Claude, GPT, or a local Ollama target.</li>
+        </ol>
+        <p>The <strong>pairing code</strong> is the first ticket in OpenClaw's mandatory "DM-invite" policy. Three properties are non-negotiable:</p>
+        <ul>
+          <li><strong>One-time use</strong> — invalidated immediately after redemption to defeat replay.</li>
+          <li><strong>Short TTL</strong> (≤ 10 minutes).</li>
+          <li><strong>Narrow surface</strong> — short and readable, yet enough entropy to resist brute force (e.g. 8 chars in base32).</li>
+        </ul>
+      </div>
+
+      <div class="focus-box">
+        <span class="focus-label"><span class="lang-zh-only">為何要這樣設計?</span><span class="lang-en-only">Design rationale</span></span>
+        <h4><span class="lang-zh-only">🔐 信任的最小起點</span><span class="lang-en-only">🔐 The minimum root of trust</span></h4>
+        <p>
+          <span class="lang-zh-only">所有的存取控制都需要一個「信任起點」(Root of Trust)。在伺服器端那就是 admin 帳號。引導精靈強迫你<strong>第一個人就是 admin</strong>,而且只有透過<strong>本機 CLI</strong> 才能跑精靈 — 因為網路上任何流量都可能被中間人攻擊,而打開實體機器的人才被認定為「真正的擁有者」。</span>
+          <span class="lang-en-only">Every access-control system needs a root of trust. Server-side, that's the admin account. The wizard forces <strong>the first person to be admin</strong> and only runs in the <strong>local CLI</strong> — any network traffic could be MitM'd, while physically touching the box proves real ownership.</span>
+        </p>
+      </div>
+
+      <div class="code-block">
+<span class="c-comment"># 引導精靈互動 / Wizard interaction</span>
+$ clawd init
+? <span class="c-key">Admin display name</span> <span class="c-string">Gary</span>
+? <span class="c-key">Admin Telegram username</span> <span class="c-string">@gary_yeh</span>
+? <span class="c-key">Default LLM route</span> <span class="c-string">claude-sonnet (router)</span>
+✔ Generating master key…
+✔ Pairing code: <span class="c-string">JX4-K7P2-9QM3</span>  (expires in 10:00)
+→ Send <span class="c-string">/pair JX4-K7P2-9QM3</span> to @your_bot to complete.
+      </div>
+    </section>
+
+    <section id="sec3" class="section-card">
+      <h2><span class="lang-zh-only">3. 服務常駐:systemd 與 launchd</span><span class="lang-en-only">3. Service Persistence: systemd & launchd</span></h2>
+      <div class="lang-zh-only">
+        <p>跑起 daemon 並不夠 — 你的代理需要<strong>跨越重開機、自動重啟、記錄日誌</strong>。Linux 與 macOS 各有官方答案:</p>
+        <ul>
+          <li><strong>Linux</strong> ▸ <code>systemd</code>:把單一 unit file (<code>.service</code>) 放到 <code>/etc/systemd/system/</code>,用 <code>systemctl enable --now clawd</code> 開機自啟。</li>
+          <li><strong>macOS</strong> ▸ <code>launchd</code>:把 plist 檔放到 <code>~/Library/LaunchAgents/</code> (使用者) 或 <code>/Library/LaunchDaemons/</code> (系統),由 <code>launchctl</code> 載入。</li>
+        </ul>
+        <p>兩者解決三件事:</p>
+        <ol>
+          <li><strong>監督</strong> (supervision):程式崩潰時自動拉起。</li>
+          <li><strong>排程</strong> (scheduling):開機觸發、依條件啟動。</li>
+          <li><strong>日誌</strong> (logging):自動接走 stdout / stderr。</li>
+        </ol>
+      </div>
+      <div class="lang-en-only">
+        <p>Running the daemon once isn't enough — your agent needs to <strong>survive reboots, auto-restart on crash, and log output</strong>. Linux and macOS have official answers:</p>
+        <ul>
+          <li><strong>Linux</strong> ▸ <code>systemd</code>: drop a unit file (<code>.service</code>) into <code>/etc/systemd/system/</code>, then <code>systemctl enable --now clawd</code>.</li>
+          <li><strong>macOS</strong> ▸ <code>launchd</code>: place a plist in <code>~/Library/LaunchAgents/</code> (user) or <code>/Library/LaunchDaemons/</code> (system), load with <code>launchctl</code>.</li>
+        </ul>
+        <p>Both solve three concerns:</p>
+        <ol>
+          <li><strong>Supervision</strong>: auto-restart on crash.</li>
+          <li><strong>Scheduling</strong>: boot-triggered or conditional start.</li>
+          <li><strong>Logging</strong>: capture stdout/stderr automatically.</li>
+        </ol>
+      </div>
+
+      <div class="two-col-compare">
+        <div class="compare-col col-good">
+          <h5>systemd unit (Linux)</h5>
+          <div class="code-block" style="font-size:0.8rem">
+<span class="c-comment"># /etc/systemd/system/clawd.service</span>
+[Unit]
+Description=Clawd Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=gary
+ExecStart=/usr/bin/node /opt/clawd/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+          </div>
+        </div>
+        <div class="compare-col col-good">
+          <h5>launchd plist (macOS)</h5>
+          <div class="code-block" style="font-size:0.8rem">
+&lt;plist version="1.0"&gt;
+&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;
+  &lt;string&gt;academy.temotec.clawd&lt;/string&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt;
+  &lt;array&gt;
+    &lt;string&gt;/usr/local/bin/node&lt;/string&gt;
+    &lt;string&gt;/opt/clawd/index.js&lt;/string&gt;
+  &lt;/array&gt;
+  &lt;key&gt;KeepAlive&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;RunAtLoad&lt;/key&gt;&lt;true/&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <strong><span class="lang-zh-only">💡 用 <code>journalctl -u clawd -f</code> 即時看日誌</span><span class="lang-en-only">💡 Tail logs with <code>journalctl -u clawd -f</code></span></strong>
+      </div>
+    </section>
+
+    <section id="sec4" class="section-card">
+      <h2><span class="lang-zh-only">4. 關鍵術語</span><span class="lang-en-only">4. Key Terms</span></h2>
+      <div class="concept-card">
+        <span class="concept-term">Daemon</span>:
+        <span class="lang-zh-only">在背景持續執行、無互動式介面的伺服程式。</span>
+        <span class="lang-en-only">A background process that runs continuously with no interactive UI.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Pairing Code</span>:
+        <span class="lang-zh-only">單次使用、短時效的認證票券,用於把新前端綁定到 daemon。</span>
+        <span class="lang-en-only">A single-use, short-TTL authentication token that binds a new front-end to the daemon.</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Root of Trust</span>:
+        <span class="lang-zh-only">所有授權都源自的最小信任起點 — 在這裡是「實體接觸該機器的 admin」。</span>
+        <span class="lang-en-only">The minimum authority from which all other trust derives — here, "the admin physically touching the machine."</span>
+      </div>
+      <div class="concept-card">
+        <span class="concept-term">Supervisor</span>:
+        <span class="lang-zh-only">負責程式崩潰時自動拉起的監督程式 (systemd / launchd)。</span>
+        <span class="lang-en-only">A process supervisor that restarts the daemon on crash (systemd / launchd).</span>
+      </div>
+    </section>
+
+    <section id="quiz" class="section-card">
+      <h2>📝 <span class="lang-zh-only">自我評量(隨機 10 題)</span><span class="lang-en-only">Self-Quiz (10 random questions)</span></h2>
+      <div data-quiz="chapter2" class="quiz-container"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="copyright">© 2026 葉欲禾 (Gary Yu-Ho YEH) — All Rights Reserved 版權所有</p>
+    <p>
+      <span class="lang-zh-only">改編自 Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026)。</span>
+      <span class="lang-en-only">Adapted from Tamer Ahmed, <em>Clawdbot "Openclaw": The Local-First AI Agent Handbook</em> (Temotec AI Academy, 2026).</span>
+    </p>
+  </div>
+</footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/data/chapter2-quiz.js"></script>
+</body>
+</html>
